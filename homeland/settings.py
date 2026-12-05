@@ -38,7 +38,7 @@ ALLOWED_HOSTS = [
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    "https://your-app.onrender.com",
+    "https://*.onrender.com",
 ]
 
 
