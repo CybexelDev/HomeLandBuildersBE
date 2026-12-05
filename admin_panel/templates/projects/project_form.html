@@ -16,34 +16,66 @@
     .page-head h2 { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
     .page-head p  { font-size: 13px; color: var(--muted); margin-top: 6px; }
 
-    /* ---------- Tabs ---------- */
-    .tabs-bar {
-        display: flex; gap: 8px; padding: 8px;
-        overflow-x: auto; scroll-snap-type: x proximity;
-        border: 1px solid var(--line); border-radius: 18px;
-        background: var(--glass-dark);
-        scrollbar-width: none;
-        margin-bottom: 20px;
+    /* ---------- Stepper ---------- */
+    .stepper-meta {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        margin-bottom: 10px; font-size: 12px; font-weight: 700;
+        letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
     }
-    .tabs-bar::-webkit-scrollbar { display: none; }
+    .stepper-meta #stepLabel { color: var(--text); }
 
-    .tab-button {
-        flex: 1 0 auto; scroll-snap-align: start;
-        display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-        min-height: 46px; padding: 0 22px;
-        border: 1px solid transparent; border-radius: 13px;
-        background: transparent; color: var(--muted);
-        font-size: 13px; font-weight: 600; white-space: nowrap;
-        transition: all .25s ease;
+    .progress {
+        height: 6px; margin-bottom: 14px; border-radius: 99px;
+        background: rgba(255,255,255,.1); overflow: hidden;
     }
-    .tab-button:hover { color: var(--text); background: rgba(255,255,255,.07); }
-    .tab-button.active-tab {
+    .progress span {
+        display: block; height: 100%; width: 25%; border-radius: inherit;
+        background: linear-gradient(90deg, var(--orange), var(--sky));
+        box-shadow: 0 0 14px rgba(255,122,20,.6);
+        transition: width .4s ease;
+    }
+
+    .stepper {
+        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 8px;
+        border: 1px solid var(--line); border-radius: 18px;
+        background: var(--glass-dark); margin-bottom: 20px;
+    }
+
+    .step-btn {
+        display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px;
+        border: 1px solid transparent; border-radius: 14px;
+        background: transparent; color: var(--muted); text-align: left;
+        font-size: 13px; font-weight: 600; transition: all .25s ease;
+    }
+    .step-btn:hover:not(:disabled) { color: var(--text); background: rgba(255,255,255,.07); }
+    .step-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .step-num {
+        width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center;
+        border: 1px solid var(--line); border-radius: 50%;
+        background: rgba(255,255,255,.07); font-size: 12px; font-weight: 700;
+    }
+    .step-num .ck { display: none; }
+    .step-text small {
+        display: block; margin-bottom: 2px; font-size: 10px; font-weight: 700;
+        letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+    }
+
+    .step-btn.active {
         color: #fff;
         background: linear-gradient(135deg, rgba(255,122,20,.30), rgba(255,122,20,.08));
         border-color: rgba(255,122,20,.55);
         box-shadow: 0 0 24px rgba(255,122,20,.25);
     }
-    .tab-button.active-tab i { color: var(--orange); }
+    .step-btn.active .step-num {
+        background: linear-gradient(135deg, #ff8f38, var(--orange));
+        border-color: transparent; color: #1a0d02;
+    }
+    .step-btn.done .step-num {
+        background: rgba(74,222,128,.18); border-color: rgba(74,222,128,.6); color: #c5f7d7;
+    }
+    .step-btn.done .step-num .n  { display: none; }
+    .step-btn.done .step-num .ck { display: inline; }
 
     /* ---------- Tab panels ---------- */
     .tab-panel { display: none; animation: rise .45s ease both; }
@@ -71,6 +103,7 @@
         font-size: 11px; font-weight: 700; letter-spacing: 1px;
         text-transform: uppercase; color: var(--muted);
     }
+    .field label .req { margin-left: 4px; color: var(--orange); }
     .field .helptext { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); }
     .field-error { margin-top: 6px; font-size: 12px; color: #ffc9c9; }
     .field-error::before { content: "\f071"; font-family: "Font Awesome 6 Free"; font-weight: 900; margin-right: 6px; }
@@ -86,6 +119,15 @@
         border: 1px solid rgba(255,190,140,.7); border-radius: 99px;
         background: linear-gradient(135deg, rgba(255,143,56,.95), rgba(255,122,20,.88));
         color: #1a0d02; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+
+    /* Invalid state (set by the wizard) */
+    .content-wrapper .field.has-error input,
+    .content-wrapper .field.has-error select,
+    .content-wrapper .field.has-error textarea,
+    .content-wrapper .feature-row.has-error input {
+        border-color: #ff6b6b;
+        box-shadow: 0 0 0 4px rgba(255,107,107,.18);
     }
 
     .preview-img {
@@ -171,26 +213,35 @@
     .feature-empty { display: none; font-size: 12px; color: var(--muted); text-align: center; padding: 6px 0; }
     .feature-box:not(:has(.feature-row)) .feature-empty { display: block; }
 
-    /* ---------- Sticky action bar ---------- */
+    /* ---------- Sticky wizard bar ---------- */
     .content-wrapper .form-actions.glass-card {
         position: sticky; bottom: 0; z-index: 20;
-        display: flex; justify-content: flex-end; gap: 12px;
         padding: 14px 18px; margin-bottom: 4px; border-radius: 18px;
-        background: rgba(4, 29, 58, .75);
+        background: rgba(4, 29, 58, .78);
     }
+    .step-message {
+        margin-bottom: 12px; padding: 10px 14px; border-radius: 12px;
+        border: 1px solid rgba(255,107,107,.55); background: rgba(255,107,107,.15);
+        color: #ffc9c9; font-size: 13px;
+    }
+    .actions-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .actions-right { display: flex; align-items: center; gap: 12px; }
 
     /* ---------- Responsive ---------- */
     @media (max-width: 768px) {
         .form-grid { grid-template-columns: 1fr; }
-        .tab-button { padding: 0 16px; font-size: 12px; }
+        .step-text { display: none; }
+        .step-btn { justify-content: center; padding: 8px; }
     }
     @media (max-width: 600px) {
         .page-head .btn { width: 100%; }
         .dynamic-card { padding: 16px 14px 16px 18px; }
         .panel-title .btn { width: 100%; }
-        .content-wrapper .form-actions.glass-card { flex-direction: column-reverse; }
-        .form-actions .btn { width: 100%; }
         .preview-img.main { width: 100%; }
+
+        .actions-row { flex-direction: column-reverse; align-items: stretch; }
+        .actions-right { flex-direction: column-reverse; align-items: stretch; }
+        .actions-row .btn { width: 100%; }
 
         .feature-box-head .btn { width: 100%; }
         .feature-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -210,7 +261,7 @@
         <p>Manage project information and all related content.</p>
     </div>
     <a href="{% url 'project_list' %}" class="btn btn-ghost">
-        <i class="fa-solid fa-arrow-left"></i> Back
+        <i class="fa-solid fa-arrow-left"></i> Back to projects
     </a>
 </div>
 
@@ -222,19 +273,30 @@
         <div class="alert alert-error">{{ project_form.non_field_errors }}</div>
     {% endif %}
 
-    <!-- Tabs -->
-    <div class="tabs-bar" role="tablist">
-        <button type="button" class="tab-button active-tab" data-tab="basic" role="tab">
-            <i class="fa-solid fa-circle-info"></i> Basic Information
+    <!-- Progress + stepper -->
+    <div class="stepper-meta">
+        <span id="stepLabel">Step 1 of 4</span>
+        <span id="stepHint">Fill each section, then continue</span>
+    </div>
+
+    <div class="progress"><span id="progressBar"></span></div>
+
+    <div class="stepper" role="tablist">
+        <button type="button" class="step-btn active" data-step="0" role="tab">
+            <span class="step-num"><span class="n">1</span><i class="fa-solid fa-check ck"></i></span>
+            <span class="step-text"><small>Step 1</small>Basic Information</span>
         </button>
-        <button type="button" class="tab-button" data-tab="structural" role="tab">
-            <i class="fa-solid fa-cubes"></i> Structural
+        <button type="button" class="step-btn" data-step="1" role="tab">
+            <span class="step-num"><span class="n">2</span><i class="fa-solid fa-check ck"></i></span>
+            <span class="step-text"><small>Step 2</small>Structural</span>
         </button>
-        <button type="button" class="tab-button" data-tab="features" role="tab">
-            <i class="fa-solid fa-list-check"></i> Features
+        <button type="button" class="step-btn" data-step="2" role="tab">
+            <span class="step-num"><span class="n">3</span><i class="fa-solid fa-check ck"></i></span>
+            <span class="step-text"><small>Step 3</small>Features</span>
         </button>
-        <button type="button" class="tab-button" data-tab="gallery" role="tab">
-            <i class="fa-solid fa-images"></i> Gallery
+        <button type="button" class="step-btn" data-step="3" role="tab">
+            <span class="step-num"><span class="n">4</span><i class="fa-solid fa-check ck"></i></span>
+            <span class="step-text"><small>Step 4</small>Gallery</span>
         </button>
     </div>
 
@@ -249,8 +311,11 @@
 
             <div class="form-grid">
                 {% for field in project_form %}
-                    <div class="field {% if field.name == 'description' %}wide{% endif %}">
-                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <div class="field {% if field.name == 'description' %}wide{% endif %}"
+                         {% if field.field.required %}data-required{% endif %}>
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}{% if field.field.required %}<span class="req">*</span>{% endif %}
+                        </label>
                         {{ field }}
                         {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
                         {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
@@ -343,8 +408,11 @@
 
             <div class="form-grid">
                 {% for field in feature_form %}
-                    <div class="field {% if field.name == 'description' %}wide{% endif %}">
-                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <div class="field {% if field.name == 'description' %}wide{% endif %}"
+                         {% if field.field.required %}data-required{% endif %}>
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}{% if field.field.required %}<span class="req">*</span>{% endif %}
+                        </label>
                         {{ field }}
                         {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
                         {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
@@ -414,13 +482,34 @@
     </section>
 
 
-    <!-- Actions -->
+    <!-- Wizard actions -->
     <div class="glass-card form-actions">
-        <a href="{% url 'project_list' %}" class="btn btn-ghost">Cancel</a>
-        <button type="submit" class="btn">
-            <i class="fa-solid fa-floppy-disk"></i>
-            {% if is_edit %}Update Project{% else %}Create Project{% endif %}
-        </button>
+
+        <p class="step-message hidden" id="stepMessage" role="alert"></p>
+
+        <div class="actions-row">
+
+            <a href="{% url 'project_list' %}" class="btn btn-ghost">Cancel</a>
+
+            <div class="actions-right">
+
+                <button type="button" id="backBtn" class="btn btn-ghost hidden">
+                    <i class="fa-solid fa-arrow-left"></i> Back
+                </button>
+
+                <button type="button" id="nextBtn" class="btn">
+                    Next <i class="fa-solid fa-arrow-right"></i>
+                </button>
+
+                <button type="submit" id="submitBtn" class="btn hidden">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    {% if is_edit %}Update Project{% else %}Create Project{% endif %}
+                </button>
+
+            </div>
+
+        </div>
+
     </div>
 
 </form>
@@ -430,27 +519,23 @@
 
 {% block extra_js %}
 <script>
-/* ---------- Tabs ---------- */
-const tabButtons = document.querySelectorAll('.tab-button');
-const tabPanels  = document.querySelectorAll('.tab-panel');
+/* =====================================================================
+   Shared state (declared first so every helper can use it safely)
+   ===================================================================== */
+let updateQueued = false;
 
-function openTab(id) {
-    tabButtons.forEach(b => b.classList.toggle('active-tab', b.dataset.tab === id));
-    tabPanels.forEach(p => p.classList.toggle('active', p.id === id));
-    const activeBtn = document.querySelector('.tab-button.active-tab');
-    activeBtn?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+function queueUpdate() {
+    if (updateQueued) return;
+    updateQueued = true;
+    requestAnimationFrame(() => {
+        updateQueued = false;
+        updateSubmit();
+    });
 }
 
-tabButtons.forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.tab)));
-
-/* After a failed save, jump to the first tab that has an error */
-const firstError = document.querySelector('.field-error');
-if (firstError) {
-    const panel = firstError.closest('.tab-panel');
-    if (panel) openTab(panel.id);
-}
-
-/* ---------- Dynamic formsets ---------- */
+/* =====================================================================
+   Dynamic formsets
+   ===================================================================== */
 const formsetTypes = ['narratives', 'structural', 'feature_items', 'gallery'];
 
 function refreshEmpty(type) {
@@ -477,6 +562,7 @@ function addForm(type) {
 
     refreshEmpty(type);
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    queueUpdate();
 }
 
 function removeForm(button) {
@@ -494,11 +580,14 @@ function removeForm(button) {
         card.remove();                   /* unsaved card: just drop it */
     }
     refreshEmpty(type);
+    queueUpdate();
 }
 
 formsetTypes.forEach(refreshEmpty);
 
-/* ---------- Feature rows (Name / Value) ---------- */
+/* =====================================================================
+   Feature rows (Name / Value)
+   ===================================================================== */
 function addFeature(button) {
     const list = button.closest('.feature-box').querySelector('.feature-list');
     const prefix = list.dataset.prefix;
@@ -530,20 +619,20 @@ function addFeature(button) {
     row.append(name, value, remove);
     list.appendChild(row);
     name.focus();
+    queueUpdate();
 }
 
 function removeFeature(button) {
     button.closest('.feature-row').remove();
+    queueUpdate();
 }
 
-/* Enter in a feature input never submits the form:
-   Name -> jumps to Value, Value -> adds the next row */
+/* Enter in a feature input never submits: Name -> Value, Value -> next row */
 document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || !e.target.matches('.feature-row input')) return;
     e.preventDefault();
 
-    const row = e.target.closest('.feature-row');
-    const inputs = row.querySelectorAll('input');
+    const inputs = e.target.closest('.feature-row').querySelectorAll('input');
 
     if (e.target === inputs[0]) {
         inputs[1].focus();
@@ -551,5 +640,321 @@ document.addEventListener('keydown', e => {
         e.target.closest('.feature-box').querySelector('.feature-box-head button').click();
     }
 });
+
+
+/* =====================================================================
+   Step-by-step wizard
+   ===================================================================== */
+const IS_EDIT = {{ is_edit|yesno:"true,false" }};
+
+const panelIds = ['basic', 'structural', 'features', 'gallery'];
+const stepTitles = ['Basic Information', 'Structural', 'Features', 'Gallery'];
+
+/* Minimum number of cards each section needs before it counts as finished.
+   0 = optional. Example: gallery: 1 forces at least one gallery image. */
+const MIN_ITEMS = { narratives: 0, structural: 0, feature_items: 0, gallery: 0 };
+
+const form        = document.getElementById('projectForm');
+const panels      = panelIds.map(id => document.getElementById(id));
+const stepBtns    = [...document.querySelectorAll('.step-btn')];
+const backBtn     = document.getElementById('backBtn');
+const nextBtn     = document.getElementById('nextBtn');
+const submitBtn   = document.getElementById('submitBtn');
+const messageBox  = document.getElementById('stepMessage');
+const stepLabel   = document.getElementById('stepLabel');
+const stepHint    = document.getElementById('stepHint');
+const progressBar = document.getElementById('progressBar');
+const scroller    = document.querySelector('.content-wrapper');
+
+const lastIndex = panels.length - 1;
+
+/* Edit mode, or a failed server save, unlocks navigation */
+const serverErrors = !!document.querySelector('.field-error');
+const freeMode = IS_EDIT || serverErrors;
+
+let current = 0;
+let maxReached = freeMode ? lastIndex : 0;
+const done = new Set();              /* steps 1-3 passed with "Next"      */
+const visited = new Set();           /* steps that have been opened       */
+
+if (freeMode) {
+    panels.forEach((panel, i) => {
+        visited.add(i);
+        if (!panel.querySelector('.field-error')) done.add(i);
+    });
+
+    const firstErrorStep = panels.findIndex(p => p.querySelector('.field-error'));
+    if (firstErrorStep > -1) current = firstErrorStep;
+}
+visited.add(current);
+
+/* ---------- Messages & error helpers ---------- */
+function showMessage(text) {
+    messageBox.textContent = text;
+    messageBox.classList.remove('hidden');
+}
+
+function clearMessage() {
+    messageBox.classList.add('hidden');
+    messageBox.textContent = '';
+}
+
+function clearErrors(panel) {
+    panel.querySelectorAll('.js-error').forEach(el => el.remove());
+    panel.querySelectorAll('.has-error').forEach(el => el.classList.remove('has-error'));
+}
+
+function makeError(text) {
+    const p = document.createElement('p');
+    p.className = 'field-error js-error';
+    p.textContent = text;
+    return p;
+}
+
+/* ---------- Find the problems in one step (does NOT touch the page) ---------- */
+function collectIssues(index) {
+    const panel = panels[index];
+    const issues = [];
+
+    /* 1. Required fields (basic fields and every visible card) */
+    panel.querySelectorAll('.field[data-required]').forEach(field => {
+        if (field.closest('.hidden')) return;
+
+        const control = field.querySelector('input:not([type=hidden]), select, textarea');
+        if (!control || control.type === 'checkbox' || control.type === 'radio') return;
+
+        let empty;
+        if (control.type === 'file') {
+            const holder = field.closest('.dynamic-card') || field.closest('.glass-card');
+            empty = control.files.length === 0 && !(holder && holder.querySelector('.preview-img'));
+        } else {
+            empty = control.value.trim() === '';
+        }
+
+        if (empty) {
+            issues.push({ type: 'field', el: field, text: 'This field is required.' });
+        } else if (!control.checkValidity()) {
+            issues.push({ type: 'field', el: field, text: control.validationMessage || 'Enter a valid value.' });
+        }
+    });
+
+    /* 2. Feature rows: both name and value, or leave the row empty */
+    panel.querySelectorAll('.feature-row').forEach(row => {
+        const [nameInput, valueInput] = row.querySelectorAll('input');
+        const hasName = nameInput.value.trim() !== '';
+        const hasValue = valueInput.value.trim() !== '';
+
+        if (hasName !== hasValue) {
+            issues.push({ type: 'row', el: row, text: 'Every feature needs both a name and a value.' });
+        }
+    });
+
+    /* 3. Project features: title and description go together */
+    if (panel.id === 'features') {
+        const title = panel.querySelector('[name="project_features-title"]');
+        const description = panel.querySelector('[name="project_features-description"]');
+
+        if (title && description) {
+            const titleField = title.closest('.field');
+            const descField = description.closest('.field');
+            const hasTitle = title.value.trim() !== '';
+            const hasDesc = description.value.trim() !== '';
+
+            if (hasTitle && !hasDesc) {
+                issues.push({ type: 'field', el: descField, text: 'Enter the description for the features title.' });
+            }
+            if (!hasTitle && hasDesc) {
+                issues.push({ type: 'field', el: titleField, text: 'Enter the title for the features description.' });
+            }
+
+            const items = panel.querySelectorAll('#feature_items-container .dynamic-card:not(.hidden)').length;
+            if (items && !hasTitle && !hasDesc) {
+                issues.push({
+                    type: 'field', el: titleField,
+                    text: 'Add the features title and description before adding feature items.'
+                });
+            }
+        }
+    }
+
+    /* 4. Minimum number of cards */
+    Object.entries(MIN_ITEMS).forEach(([type, min]) => {
+        const container = panel.querySelector(`#${type}-container`);
+        if (!container || !min) return;
+
+        const count = container.querySelectorAll('.dynamic-card:not(.hidden)').length;
+        if (count < min) {
+            issues.push({
+                type: 'block', el: container,
+                text: `Add at least ${min} item${min > 1 ? 's' : ''} to finish this section.`
+            });
+        }
+    });
+
+    return issues;
+}
+
+/* ---------- Validate one step and show the problems ---------- */
+function validateStep(index, focus = true) {
+    const panel = panels[index];
+    clearErrors(panel);
+
+    const issues = collectIssues(index);
+    let firstBad = null;
+
+    issues.forEach(issue => {
+        if (issue.type === 'field') {
+            issue.el.classList.add('has-error');
+            issue.el.appendChild(makeError(issue.text));
+        } else if (issue.type === 'row') {
+            issue.el.classList.add('has-error');
+            const box = issue.el.closest('.feature-box');
+            if (!box.querySelector('.js-error')) box.appendChild(makeError(issue.text));
+        } else {
+            issue.el.after(makeError(issue.text));
+        }
+        firstBad = firstBad || issue.el;
+    });
+
+    if (firstBad) {
+        showMessage('Please complete the highlighted fields to continue.');
+
+        if (focus) {
+            firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const control = firstBad.querySelector('input:not([type=hidden]), select, textarea');
+            control?.focus({ preventScroll: true });
+        }
+        return false;
+    }
+
+    clearMessage();
+    return true;
+}
+
+/* ---------- Is every section finished? ---------- */
+function isCompleted(i) {
+    /* last step has no "Next", so opening it counts as reaching it */
+    return i === lastIndex ? visited.has(i) : done.has(i);
+}
+
+function allFinished() {
+    return panels.every((_, i) => isCompleted(i) && collectIssues(i).length === 0);
+}
+
+/* The Create / Update button exists only while everything is finished */
+function updateSubmit() {
+    const ready = allFinished();
+
+    submitBtn.classList.toggle('hidden', !ready);
+    submitBtn.disabled = !ready;
+
+    if (ready) {
+        stepHint.textContent = IS_EDIT
+            ? 'All sections complete. Ready to save'
+            : 'All sections complete. Ready to create';
+    } else if (current === lastIndex) {
+        stepHint.textContent = 'Complete every section to unlock the save button';
+    } else {
+        stepHint.textContent = 'Fill this section, then continue';
+    }
+}
+
+/* ---------- Rendering ---------- */
+function render(initial = false) {
+    panels.forEach((panel, i) => panel.classList.toggle('active', i === current));
+
+    stepBtns.forEach((btn, i) => {
+        btn.classList.toggle('active', i === current);
+        btn.classList.toggle('done', isCompleted(i) && i !== current);
+        btn.disabled = i > maxReached;
+        btn.setAttribute('aria-current', i === current ? 'step' : 'false');
+    });
+
+    backBtn.classList.toggle('hidden', current === 0);
+    nextBtn.classList.toggle('hidden', current === lastIndex);
+
+    progressBar.style.width = `${((current + 1) / panels.length) * 100}%`;
+    stepLabel.textContent = `Step ${current + 1} of ${panels.length} · ${stepTitles[current]}`;
+
+    updateSubmit();
+
+    if (!initial) {
+        scroller?.scrollTo({ top: 0, behavior: 'smooth' });
+        stepBtns[current].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+}
+
+/* ---------- Navigation ---------- */
+function goTo(target) {
+    if (target === current || target < 0 || target > lastIndex) return;
+
+    if (target > current) {
+        if (!validateStep(current)) return;
+        done.add(current);
+        maxReached = Math.max(maxReached, target);
+    }
+
+    clearMessage();
+    current = target;
+    visited.add(current);
+    render();
+}
+
+nextBtn.addEventListener('click', () => goTo(current + 1));
+backBtn.addEventListener('click', () => goTo(current - 1));
+stepBtns.forEach((btn, i) => btn.addEventListener('click', () => goTo(i)));
+
+/* ---------- Submit: only possible when every section is finished ---------- */
+form.addEventListener('submit', e => {
+
+    if (!allFinished()) {
+        e.preventDefault();
+
+        /* jump to the first section that still has problems */
+        for (let i = 0; i < panels.length; i++) {
+            if (collectIssues(i).length) {
+                maxReached = Math.max(maxReached, i);
+                current = i;
+                visited.add(i);
+                render();
+                validateStep(i);
+                return;
+            }
+        }
+
+        /* nothing invalid, the admin simply has not gone through every step */
+        if (current < lastIndex) {
+            goTo(current + 1);
+        } else {
+            showMessage('Go through every section before creating the project.');
+        }
+        return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+});
+
+/* ---------- Clear an error as soon as the admin edits the field,
+              and re-check whether the save button may appear ---------- */
+['input', 'change'].forEach(eventName => {
+    form.addEventListener(eventName, e => {
+        const field = e.target.closest('.field');
+        if (field) {
+            field.classList.remove('has-error');
+            field.querySelectorAll('.js-error').forEach(el => el.remove());
+        }
+
+        const row = e.target.closest('.feature-row');
+        if (row) {
+            row.classList.remove('has-error');
+            row.closest('.feature-box').querySelectorAll('.js-error').forEach(el => el.remove());
+        }
+
+        queueUpdate();
+    });
+});
+
+render(true);
 </script>
 {% endblock %}

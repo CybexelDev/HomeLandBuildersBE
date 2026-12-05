@@ -46,6 +46,10 @@ urlpatterns = [
         views.project_category_delete,
         name='project_category_delete'
     ),
-
+    path(
+        'admin-panel/subscriptions/',
+        views.admin_subscriptions,
+        name='admin_subscriptions'
+    ),
 
 ]

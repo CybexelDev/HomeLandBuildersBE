@@ -12,6 +12,26 @@ from .models import (
 )
 
 
+class ExistingFileMixin:
+    """
+    On edit, don't re-validate a file that is already saved.
+    Newly uploaded files are still validated as usual.
+    """
+
+    def _get_validation_exclusions(self):
+        exclude = set(super()._get_validation_exclusions())
+
+        for name, field in self.fields.items():
+            if (
+                isinstance(field, forms.FileField)
+                and self.add_prefix(name) not in self.files   # no new upload
+                and getattr(self.instance, name, None)        # already has a file
+            ):
+                exclude.add(name)
+
+        return exclude
+
+
 class ProjectCategoryForm(forms.ModelForm):
 
     class Meta:
@@ -22,7 +42,7 @@ class ProjectCategoryForm(forms.ModelForm):
         }
 
 
-class ProjectForm(forms.ModelForm):
+class ProjectForm(ExistingFileMixin, forms.ModelForm):
 
     class Meta:
         model = Project
@@ -68,7 +88,7 @@ class NarrativeForm(forms.ModelForm):
         }
 
 
-class StructuralImageForm(forms.ModelForm):
+class StructuralImageForm(ExistingFileMixin, forms.ModelForm):
     """Features are entered as Name/Value rows and handled in the view."""
 
     class Meta:
@@ -107,7 +127,7 @@ class ProjectFeaturesForm(forms.ModelForm):
         return cleaned_data
 
 
-class ProjectFeatureItemForm(forms.ModelForm):
+class ProjectFeatureItemForm(ExistingFileMixin, forms.ModelForm):
 
     class Meta:
         model = ProjectFeatureItem
@@ -118,7 +138,7 @@ class ProjectFeatureItemForm(forms.ModelForm):
         }
 
 
-class ProjectImageForm(forms.ModelForm):
+class ProjectImageForm(ExistingFileMixin, forms.ModelForm):
 
     class Meta:
         model = ProjectImage

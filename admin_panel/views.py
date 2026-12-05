@@ -28,6 +28,23 @@ from .forms import (
     ProjectImageFormSet,
     ProjectFeatureItemFormSet,
 )
+import json
+from datetime import date
+
+from django.contrib.auth.decorators import user_passes_test
+from django.core.paginator import Paginator
+from django.db.models import Count
+from django.db.models.functions import TruncMonth
+from django.shortcuts import render
+from django.utils import timezone
+
+from .models import (
+    Project,
+    ProjectCategory,
+    Enquiry,
+    Contact,
+    EmailSubscription,
+)
 
 
 def superuser_login(request):
@@ -107,26 +124,6 @@ def is_superuser(user):
 
     return user.is_authenticated and user.is_active and user.is_superuser
 
-
-# views.py
-
-import json
-from datetime import date
-
-from django.contrib.auth.decorators import user_passes_test
-from django.core.paginator import Paginator
-from django.db.models import Count
-from django.db.models.functions import TruncMonth
-from django.shortcuts import render
-from django.utils import timezone
-
-from .models import (
-    Project,
-    ProjectCategory,
-    Enquiry,
-    Contact,
-    EmailSubscription,
-)
 
 
 def is_superuser(user):
@@ -221,6 +218,10 @@ def admin_dashboard(request):
     # RECENT ACTIVITY / NOTIFICATIONS
     # -----------------------------
 
+        # -----------------------------
+    # RECENT ACTIVITY / NOTIFICATIONS
+    # -----------------------------
+
     notifications = []
 
     for enquiry in Enquiry.objects.select_related(
@@ -237,7 +238,7 @@ def admin_dashboard(request):
             'created_at': enquiry.created_at,
             'icon': 'fa-clipboard-list',
             'color': 'blue',
-            'url': 'admin_enquiries',
+            'url': 'admin_dashboard',
         })
 
     for contact in Contact.objects.select_related(
@@ -248,12 +249,13 @@ def admin_dashboard(request):
             'type': 'Contact',
             'title': 'New contact request',
             'description': (
-                f'{contact.full_name} submitted a contact request.'
+                f'{contact.full_name} submitted a contact request '
+                f'for {contact.project_type.name}.'
             ),
             'created_at': contact.created_at,
             'icon': 'fa-address-book',
             'color': 'purple',
-            'url': 'admin_contacts',
+            'url': 'admin_dashboard',
         })
 
     for subscription in EmailSubscription.objects.order_by(
@@ -267,7 +269,7 @@ def admin_dashboard(request):
             'created_at': subscription.created_at,
             'icon': 'fa-envelope',
             'color': 'green',
-            'url': 'admin_subscriptions',
+            'url': 'admin_dashboard',
         })
 
     for project in Project.objects.order_by('-created_at')[:5]:
@@ -288,6 +290,74 @@ def admin_dashboard(request):
     )
 
     notifications = notifications[:10]
+
+    # notifications = []
+
+    # for enquiry in Enquiry.objects.select_related(
+    #     'project_type'
+    # ).order_by('-created_at')[:5]:
+
+    #     notifications.append({
+    #         'type': 'Enquiry',
+    #         'title': 'New enquiry received',
+    #         'description': (
+    #             f'{enquiry.full_name} submitted an enquiry '
+    #             f'for {enquiry.project_type.name}.'
+    #         ),
+    #         'created_at': enquiry.created_at,
+    #         'icon': 'fa-clipboard-list',
+    #         'color': 'blue',
+    #         'url': 'admin_enquiries',
+    #     })
+
+    # for contact in Contact.objects.select_related(
+    #     'project_type'
+    # ).order_by('-created_at')[:5]:
+
+    #     notifications.append({
+    #         'type': 'Contact',
+    #         'title': 'New contact request',
+    #         'description': (
+    #             f'{contact.full_name} submitted a contact request.'
+    #         ),
+    #         'created_at': contact.created_at,
+    #         'icon': 'fa-address-book',
+    #         'color': 'purple',
+    #         'url': 'admin_contacts',
+    #     })
+
+    # for subscription in EmailSubscription.objects.order_by(
+    #     '-created_at'
+    # )[:5]:
+
+    #     notifications.append({
+    #         'type': 'Subscription',
+    #         'title': 'New email subscription',
+    #         'description': f'{subscription.email} subscribed.',
+    #         'created_at': subscription.created_at,
+    #         'icon': 'fa-envelope',
+    #         'color': 'green',
+    #         'url': 'admin_subscriptions',
+    #     })
+
+    # for project in Project.objects.order_by('-created_at')[:5]:
+
+    #     notifications.append({
+    #         'type': 'Project',
+    #         'title': 'New project added',
+    #         'description': f'{project.title} was added.',
+    #         'created_at': project.created_at,
+    #         'icon': 'fa-building',
+    #         'color': 'orange',
+    #         'url': 'project_list',
+    #     })
+
+    # notifications.sort(
+    #     key=lambda item: item['created_at'],
+    #     reverse=True
+    # )
+
+    # notifications = notifications[:10]
 
     # -----------------------------
     # MONTHLY GRAPH DATA
@@ -458,822 +528,6 @@ def project_list(request):
         'projects/project_list.html',
         context
     )
-
-
-# @user_passes_test(
-#     is_superuser,
-#     login_url='superuser_login'
-# )
-# def project_create(request):
-
-#     project = Project()
-
-#     if request.method == 'POST':
-
-#         project_form = ProjectForm(
-#             request.POST,
-#             request.FILES,
-#             instance=project
-#         )
-
-#         narrative_formset = NarrativeFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=project,
-#             prefix='narratives'
-#         )
-
-#         structural_formset = StructuralImageFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=project,
-#             prefix='structural'
-#         )
-
-#         gallery_formset = ProjectImageFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=project,
-#             prefix='gallery'
-#         )
-
-#         feature_form = ProjectFeaturesForm(
-#             request.POST,
-#             prefix='project_features'
-#         )
-
-#         feature_items_formset = ProjectFeatureItemFormSet(
-#             request.POST if request.method == 'POST' else None,
-#             request.FILES if request.method == 'POST' else None,
-#             instance=ProjectFeatures(),
-#             prefix='feature_items'
-#         )
-#         # Feature items are validated after the ProjectFeatures
-#         # parent has been created within the transaction.
-
-#         if (
-#             project_form.is_valid()
-#             and narrative_formset.is_valid()
-#             and structural_formset.is_valid()
-#             and gallery_formset.is_valid()
-#             and feature_form.is_valid()
-#             and feature_items_formset.is_valid()
-#         ):
-
-#             try:
-
-#                 with transaction.atomic():
-
-#                     project = project_form.save()
-
-#                     narrative_formset.instance = project
-
-#                     for form in narrative_formset.forms:
-
-#                         if form.cleaned_data.get('DELETE'):
-#                             continue
-
-#                         if not form.cleaned_data or not form.has_changed():
-#                             continue
-
-#                         narrative = form.save(commit=False)
-#                         narrative.project = project
-#                         narrative.save()
-
-#                         save_nested_features(
-#                             narrative,
-#                             form.cleaned_data.get('features_json', []),
-#                             StructuralNarrativeFeature,
-#                             'narrative'
-#                         )
-
-#                     narrative_formset.save_m2m()
-
-#                     structural_formset.instance = project
-
-#                     for form in structural_formset.forms:
-
-#                         if form.cleaned_data.get('DELETE'):
-#                             continue
-
-#                         if not form.cleaned_data or not form.has_changed():
-#                             continue
-
-#                         structural_image = form.save(commit=False)
-#                         structural_image.project = project
-#                         structural_image.save()
-
-#                         save_nested_features(
-#                             structural_image,
-#                             form.cleaned_data.get('features_json', []),
-#                             StructuralImageFeature,
-#                             'structural_image'
-#                         )
-
-#                     gallery_formset.instance = project
-#                     gallery_formset.save()
-
-#                     if feature_form.has_changed():
-
-#                         project_features = feature_form.save(
-#                             commit=False
-#                         )
-
-#                         project_features.project = project
-#                         project_features.save()
-#                         feature_items_formset.instance = project_features
-
-#                         feature_items_formset.save()
-#                     elif any(
-#                         form.has_changed()
-#                         and not form.cleaned_data.get('DELETE', False)
-#                         for form in feature_items_formset.forms
-#                     ):
-
-#                         raise ValueError(
-#                             'Please add the project features title and description first.'
-#                         )
-
-#                         item_formset = ProjectFeatureItemFormSet(
-#                             request.POST,
-#                             request.FILES,
-#                             instance=project_features,
-#                             prefix='feature_items'
-#                         )
-
-#                         if not item_formset.is_valid():
-
-#                             raise ValueError(
-#                                 'Please correct the project feature item errors.'
-#                             )
-
-#                         item_formset.save()
-
-#                 messages.success(
-#                     request,
-#                     'Project created successfully.'
-#                 )
-
-#                 return redirect(
-#                     'project_detail',
-#                     project_id=project.id
-#                 )
-
-#             except Exception as error:
-
-#                 messages.error(
-#                     request,
-#                     str(error)
-#                 )
-
-#         else:
-
-#             messages.error(
-#                 request,
-#                 'Please correct the errors in the project form.'
-#             )
-
-#     else:
-
-#         project_form = ProjectForm(instance=project)
-
-#         narrative_formset = NarrativeFormSet(
-#             instance=project,
-#             prefix='narratives'
-#         )
-
-#         structural_formset = StructuralImageFormSet(
-#             instance=project,
-#             prefix='structural'
-#         )
-
-#         gallery_formset = ProjectImageFormSet(
-#             instance=project,
-#             prefix='gallery'
-#         )
-
-#         feature_form = ProjectFeaturesForm(
-#             prefix='project_features'
-#         )
-
-#     context = {
-#         'page_title': 'Add Project',
-#         'project_form': project_form,
-#         'narrative_formset': narrative_formset,
-#         'structural_formset': structural_formset,
-#         'gallery_formset': gallery_formset,
-#         'feature_form': feature_form,
-#         'feature_items_formset': feature_items_formset,
-#         'is_edit': False,
-#     }
-
-#     return render(
-#         request,
-#         'admin_panel/projects/project_form.html',
-#         context
-#     )
-
-
-# @user_passes_test(
-#     is_superuser,
-#     login_url='superuser_login'
-# )
-# def project_create(request):
-
-#     project = Project()
-
-#     if request.method == 'POST':
-
-#         project_form = ProjectForm(
-#             request.POST,
-#             request.FILES,
-#             instance=project
-#         )
-
-#         narrative_formset = NarrativeFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=project,
-#             prefix='narratives'
-#         )
-
-#         structural_formset = StructuralImageFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=project,
-#             prefix='structural'
-#         )
-
-#         gallery_formset = ProjectImageFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=project,
-#             prefix='gallery'
-#         )
-
-#         feature_form = ProjectFeaturesForm(
-#             request.POST,
-#             prefix='project_features'
-#         )
-
-#         feature_items_formset = ProjectFeatureItemFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=ProjectFeatures(),
-#             prefix='feature_items'
-#         )
-
-#         # Validate every form and formset independently.
-#         project_valid = project_form.is_valid()
-
-#         narrative_valid = narrative_formset.is_valid()
-
-#         structural_valid = structural_formset.is_valid()
-
-#         gallery_valid = gallery_formset.is_valid()
-
-#         feature_valid = feature_form.is_valid()
-
-#         feature_items_valid = feature_items_formset.is_valid()
-
-#         # Check whether feature items were entered without
-#         # providing the ProjectFeatures parent information.
-#         has_feature_items = any(
-#             form.has_changed()
-#             and not form.cleaned_data.get('DELETE', False)
-#             for form in feature_items_formset.forms
-#             if hasattr(form, 'cleaned_data')
-#         )
-
-#         if (
-#             has_feature_items
-#             and not feature_form.has_changed()
-#         ):
-
-#             feature_form.add_error(
-#                 None,
-#                 'Please add the project features title and description first.'
-#             )
-
-#             feature_valid = False
-
-#         forms_valid = all([
-#             project_valid,
-#             narrative_valid,
-#             structural_valid,
-#             gallery_valid,
-#             feature_valid,
-#             feature_items_valid
-#         ])
-
-#         if forms_valid:
-
-#             try:
-
-#                 with transaction.atomic():
-
-#                     # Save main project.
-#                     project = project_form.save()
-
-#                     # ----------------------------------
-#                     # Save structural narratives
-#                     # ----------------------------------
-
-#                     narrative_formset.instance = project
-
-#                     for form in narrative_formset.forms:
-
-#                         if form.cleaned_data.get('DELETE'):
-#                             continue
-
-#                         if (
-#                             not form.cleaned_data
-#                             or not form.has_changed()
-#                         ):
-#                             continue
-
-#                         narrative = form.save(commit=False)
-
-#                         narrative.project = project
-
-#                         narrative.save()
-
-#                         save_nested_features(
-#                             narrative,
-#                             form.cleaned_data.get(
-#                                 'features_json',
-#                                 []
-#                             ),
-#                             StructuralNarrativeFeature,
-#                             'narrative'
-#                         )
-
-#                     # ----------------------------------
-#                     # Save structural images
-#                     # ----------------------------------
-
-#                     structural_formset.instance = project
-
-#                     for form in structural_formset.forms:
-
-#                         if form.cleaned_data.get('DELETE'):
-#                             continue
-
-#                         if (
-#                             not form.cleaned_data
-#                             or not form.has_changed()
-#                         ):
-#                             continue
-
-#                         structural_image = form.save(
-#                             commit=False
-#                         )
-
-#                         structural_image.project = project
-
-#                         structural_image.save()
-
-#                         save_nested_features(
-#                             structural_image,
-#                             form.cleaned_data.get(
-#                                 'features_json',
-#                                 []
-#                             ),
-#                             StructuralImageFeature,
-#                             'structural_image'
-#                         )
-
-#                     # ----------------------------------
-#                     # Save project gallery images
-#                     # ----------------------------------
-
-#                     gallery_formset.instance = project
-
-#                     gallery_formset.save()
-
-#                     # ----------------------------------
-#                     # Save project features and items
-#                     # ----------------------------------
-
-#                     if feature_form.has_changed():
-
-#                         project_features = feature_form.save(
-#                             commit=False
-#                         )
-
-#                         project_features.project = project
-
-#                         project_features.save()
-
-#                         # Assign the saved parent to the
-#                         # already validated inline formset.
-#                         feature_items_formset.instance = (
-#                             project_features
-#                         )
-
-#                         feature_items_formset.save()
-
-#                 messages.success(
-#                     request,
-#                     'Project created successfully.'
-#                 )
-
-#                 return redirect(
-#                     'project_detail',
-#                     project_id=project.id
-#                 )
-
-#             except Exception as error:
-
-#                 messages.error(
-#                     request,
-#                     str(error)
-#                 )
-
-#         else:
-
-#             messages.error(
-#                 request,
-#                 'Please correct the errors in the project form.'
-#             )
-
-#     else:
-
-#         # ----------------------------------
-#         # Initialize empty forms for GET
-#         # ----------------------------------
-
-#         project_form = ProjectForm(
-#             instance=project
-#         )
-
-#         narrative_formset = NarrativeFormSet(
-#             instance=project,
-#             prefix='narratives'
-#         )
-
-#         structural_formset = StructuralImageFormSet(
-#             instance=project,
-#             prefix='structural'
-#         )
-
-#         gallery_formset = ProjectImageFormSet(
-#             instance=project,
-#             prefix='gallery'
-#         )
-
-#         feature_form = ProjectFeaturesForm(
-#             prefix='project_features'
-#         )
-
-#         feature_items_formset = ProjectFeatureItemFormSet(
-#             instance=ProjectFeatures(),
-#             prefix='feature_items'
-#         )
-
-#     # ----------------------------------
-#     # Template context
-#     # ----------------------------------
-
-#     context = {
-#         'page_title': 'Add Project',
-
-#         'project_form': project_form,
-
-#         'narrative_formset': narrative_formset,
-
-#         'structural_formset': structural_formset,
-
-#         'gallery_formset': gallery_formset,
-
-#         'feature_form': feature_form,
-
-#         'feature_items_formset': feature_items_formset,
-
-#         'is_edit': False,
-#     }
-
-#     return render(
-#         request,
-#         'projects/project_form.html',
-#         context
-#     )
-
-
-# @user_passes_test(
-#     is_superuser,
-#     login_url='superuser_login'
-# )
-# def project_detail(request, project_id):
-
-#     project = get_object_or_404(
-#         Project.objects.select_related(
-#             'category'
-#         ).prefetch_related(
-#             'structural_narratives__features',
-#             'structural_images__features',
-#             'images',
-#             'project_features__features',
-#         ),
-#         id=project_id
-#     )
-
-#     return render(
-#         request,
-#         'admin_panel/projects/project_detail.html',
-#         {
-#             'project': project,
-#         }
-#     )
-
-
-# @user_passes_test(
-#     is_superuser,
-#     login_url='superuser_login'
-# )
-# def project_edit(request, project_id):
-
-#     project = get_object_or_404(
-#         Project,
-#         id=project_id
-#     )
-
-#     if request.method == 'POST':
-
-#         project_form = ProjectForm(
-#             request.POST,
-#             request.FILES,
-#             instance=project
-#         )
-
-#         narrative_formset = NarrativeFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=project,
-#             prefix='narratives'
-#         )
-
-#         structural_formset = StructuralImageFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=project,
-#             prefix='structural'
-#         )
-
-#         gallery_formset = ProjectImageFormSet(
-#             request.POST,
-#             request.FILES,
-#             instance=project,
-#             prefix='gallery'
-#         )
-
-#         feature_instance = getattr(
-#             project,
-#             'project_features',
-#             None
-#         )
-
-#         feature_form = ProjectFeaturesForm(
-#             request.POST,
-#             instance=feature_instance,
-#             prefix='project_features'
-#         )
-
-#         feature_items_formset = ProjectFeatureItemFormSet(
-#             request.POST if request.method == 'POST' else None,
-#             request.FILES if request.method == 'POST' else None,
-#             instance=feature_instance or ProjectFeatures(),
-#             prefix='feature_items'
-#         )
-
-#         forms_valid = (
-#             project_form.is_valid()
-#             and narrative_formset.is_valid()
-#             and structural_formset.is_valid()
-#             and gallery_formset.is_valid()
-#             and feature_form.is_valid()
-#             and feature_items_formset.is_valid()
-#         )
-
-#         if forms_valid:
-
-#             try:
-
-#                 with transaction.atomic():
-
-#                     project_form.save()
-
-#                     for form in narrative_formset.forms:
-
-#                         if not form.cleaned_data:
-#                             continue
-
-#                         if form.cleaned_data.get('DELETE'):
-#                             if form.instance.pk:
-#                                 form.instance.delete()
-#                             continue
-
-#                         if not form.has_changed():
-#                             continue
-
-#                         narrative = form.save(commit=False)
-#                         narrative.project = project
-#                         narrative.save()
-
-#                         save_nested_features(
-#                             narrative,
-#                             form.cleaned_data.get('features_json', []),
-#                             StructuralNarrativeFeature,
-#                             'narrative'
-#                         )
-
-#                     for form in structural_formset.forms:
-
-#                         if not form.cleaned_data:
-#                             continue
-
-#                         if form.cleaned_data.get('DELETE'):
-#                             if form.instance.pk:
-#                                 form.instance.delete()
-#                             continue
-
-#                         if not form.has_changed():
-#                             continue
-
-#                         structural_image = form.save(commit=False)
-#                         structural_image.project = project
-#                         structural_image.save()
-
-#                         save_nested_features(
-#                             structural_image,
-#                             form.cleaned_data.get('features_json', []),
-#                             StructuralImageFeature,
-#                             'structural_image'
-#                         )
-
-#                     gallery_formset.save()
-
-#                     if feature_form.has_changed():
-
-#                         if (
-#                             not feature_form.cleaned_data.get('title')
-#                             or not feature_form.cleaned_data.get('description')
-#                         ):
-
-#                             raise ValueError(
-#                                 'Project features title and description are required.'
-#                             )
-
-#                         project_features = feature_form.save(
-#                             commit=False
-#                         )
-
-#                         project_features.project = project
-#                         project_features.save()
-
-#                         feature_items_formset.instance = project_features
-
-#                         feature_items_formset.save()
-
-#                     elif feature_instance:
-
-#                         if (
-#                             not feature_form.cleaned_data.get('title')
-#                             or not feature_form.cleaned_data.get('description')
-#                         ):
-
-#                             raise ValueError(
-#                                 'Project features title and description cannot be empty.'
-#                             )
-
-#                         feature_items_formset.instance = feature_instance
-
-#                         feature_items_formset.save()
-
-#                     elif any(
-#                         form.has_changed()
-#                         and not form.cleaned_data.get('DELETE', False)
-#                         for form in feature_items_formset.forms
-#                     ):
-
-#                         raise ValueError(
-#                             'Please add project features title and description first.'
-#                         )
-
-#                     elif feature_instance:
-
-#                         project_features = feature_instance
-
-#                     else:
-
-#                         project_features = None
-
-#                     if project_features:
-
-#                         item_formset = ProjectFeatureItemFormSet(
-#                             request.POST,
-#                             request.FILES,
-#                             instance=project_features,
-#                             prefix='feature_items'
-#                         )
-
-#                         if not item_formset.is_valid():
-
-#                             raise ValueError(
-#                                 'Please correct the project feature item errors.'
-#                             )
-
-#                         item_formset.save()
-
-#                 messages.success(
-#                     request,
-#                     'Project updated successfully.'
-#                 )
-
-#                 return redirect(
-#                     'project_detail',
-#                     project_id=project.id
-#                 )
-
-#             except Exception as error:
-
-#                 messages.error(request, str(error))
-
-#         else:
-
-#             messages.error(
-#                 request,
-#                 'Please correct the errors in the form.'
-#             )
-
-#     else:
-
-#         project_form = ProjectForm(instance=project)
-
-#         narrative_formset = NarrativeFormSet(
-#             instance=project,
-#             prefix='narratives'
-#         )
-
-#         structural_formset = StructuralImageFormSet(
-#             instance=project,
-#             prefix='structural'
-#         )
-
-#         gallery_formset = ProjectImageFormSet(
-#             instance=project,
-#             prefix='gallery'
-#         )
-
-#         feature_instance = getattr(
-#             project,
-#             'project_features',
-#             None
-#         )
-
-#         feature_form = ProjectFeaturesForm(
-#             instance=feature_instance,
-#             prefix='project_features'
-#         )
-
-#     context = {
-#         'page_title': 'Edit Project',
-#         'project_form': project_form,
-#         'narrative_formset': narrative_formset,
-#         'structural_formset': structural_formset,
-#         'gallery_formset': gallery_formset,
-#         'feature_form': feature_form,
-#         'feature_items_formset': feature_items_formset,
-#         'is_edit': True,
-#         'project': project,
-#     }
-
-#     return render(
-#         request,
-#         'admin_panel/projects/project_form.html',
-#         context
-#     )
-
-# @user_passes_test(
-#     is_superuser,
-#     login_url='superuser_login'
-# )
-# @require_POST
-# def project_delete(request, project_id):
-
-#     project = get_object_or_404(
-#         Project,
-#         id=project_id
-#     )
-
-#     project.delete()
-
-#     messages.success(
-#         request,
-#         'Project deleted successfully.'
-#     )
-
-#     return redirect('project_list')
 
 
 @user_passes_test(
@@ -1616,3 +870,22 @@ def project_delete(request, project_id):
     project.delete()
     messages.success(request, 'Project deleted successfully.')
     return redirect('project_list')
+
+from .models import EmailSubscription
+from django.contrib.auth.decorators import user_passes_test
+
+
+@user_passes_test(is_superuser, login_url='superuser_login')
+def admin_subscriptions(request):
+
+    subscriptions = EmailSubscription.objects.all()
+
+    context = {
+        'subscriptions': subscriptions,
+    }
+
+    return render(
+        request,
+        'admin_panel/subscriptions.html',
+        context
+    )

@@ -10,6 +10,6 @@ admin.site.register(ProjectStructuralImage)
 admin.site.register(StructuralImageFeature)
 admin.site.register(ProjectFeatures)
 admin.site.register(ProjectFeatureItem)
-
+admin.site.register(ContactProjectType)
 admin.site.register(Enquiry)
 admin.site.register(Contact)

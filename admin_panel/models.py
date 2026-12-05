@@ -4,6 +4,8 @@ from django.core.validators import validate_email
 import re
 import uuid
 import os
+from django.core.files.uploadedfile import UploadedFile
+from django.utils.deconstruct import deconstructible
 from django.core.validators import (
     FileExtensionValidator,
     MinValueValidator
@@ -104,7 +106,29 @@ def validate_full_name(value):
         )
 
 
+def is_new_upload(value):
+    """True only for a newly uploaded file, False for an already saved one."""
+
+    return (
+        isinstance(value, UploadedFile)
+        or getattr(value, '_committed', None) is False
+    )
+
+
+@deconstructible
+class NewImageExtensionValidator(FileExtensionValidator):
+
+    def __call__(self, value):
+
+        if is_new_upload(value):
+
+            super().__call__(value)
+
+
 def validate_image_size(value):
+
+    if not is_new_upload(value):
+        return
 
     max_size = 5 * 1024 * 1024
 
@@ -260,7 +284,7 @@ class Project(models.Model):
         blank=True,
         null=True,
         validators=[
-            FileExtensionValidator(
+            NewImageExtensionValidator(
                 allowed_extensions=['jpg', 'jpeg', 'png', 'webp']
             ),
             validate_image_size
@@ -450,7 +474,7 @@ class ProjectStructuralImage(models.Model):
     image = models.ImageField(
         upload_to='homeland/projects/structural_images/',
         validators=[
-            FileExtensionValidator(
+            NewImageExtensionValidator(
                 allowed_extensions=['jpg', 'jpeg', 'png', 'webp']
             ),
             validate_image_size
@@ -609,7 +633,7 @@ class ProjectFeatureItem(models.Model):
     image = models.ImageField(
         upload_to='homeland/projects/features/',
         validators=[
-            FileExtensionValidator(
+            NewImageExtensionValidator(
                 allowed_extensions=['jpg', 'jpeg', 'png', 'webp']
             ),
             validate_image_size
@@ -679,7 +703,7 @@ class ProjectImage(models.Model):
     image = models.ImageField(
         upload_to='homeland/projects/gallery/',
         validators=[
-            FileExtensionValidator(
+            NewImageExtensionValidator(
                 allowed_extensions=['jpg', 'jpeg', 'png', 'webp']
             ),
             validate_image_size
@@ -729,6 +753,52 @@ class ProjectImage(models.Model):
 
         verbose_name_plural = 'Project Images'
 
+class ContactProjectType(models.Model):
+
+    name = models.CharField(
+        max_length=150,
+        unique=True,
+        validators=[validate_required_text]
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def clean(self):
+
+        super().clean()
+
+        if self.name:
+            self.name = self.name.strip()
+
+        if not self.name:
+            raise ValidationError({
+                'name': 'Please enter a project type.'
+            })
+
+    def save(self, *args, **kwargs):
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+
+        return self.name
+
+    class Meta:
+
+        ordering = ['name']
+
+        verbose_name = 'Contact Project Type'
+
+        verbose_name_plural = 'Contact Project Types'
+
 
 class Enquiry(models.Model):
 
@@ -742,7 +812,7 @@ class Enquiry(models.Model):
     )
 
     project_type = models.ForeignKey(
-        ProjectCategory,
+        ContactProjectType,
         on_delete=models.PROTECT,
         related_name='enquiries'
     )
@@ -824,7 +894,7 @@ class Contact(models.Model):
     )
 
     project_type = models.ForeignKey(
-        ProjectCategory,
+        ContactProjectType,
         on_delete=models.PROTECT,
         related_name='contacts'
     )
@@ -959,3 +1029,4 @@ class EmailSubscription(models.Model):
         verbose_name = 'Email Subscription'
 
         verbose_name_plural = 'Email Subscriptions'
+
