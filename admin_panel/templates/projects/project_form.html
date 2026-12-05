@@ -1,0 +1,555 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} | Homeland Builders{% endblock %}
+
+{% block page_heading %}{{ page_title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hidden { display: none !important; }
+
+    /* ---------- Page header ---------- */
+    .page-head {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 14px; margin-bottom: 20px;
+    }
+    .page-head h2 { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+    .page-head p  { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+    /* ---------- Tabs ---------- */
+    .tabs-bar {
+        display: flex; gap: 8px; padding: 8px;
+        overflow-x: auto; scroll-snap-type: x proximity;
+        border: 1px solid var(--line); border-radius: 18px;
+        background: var(--glass-dark);
+        scrollbar-width: none;
+        margin-bottom: 20px;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .tab-button {
+        flex: 1 0 auto; scroll-snap-align: start;
+        display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+        min-height: 46px; padding: 0 22px;
+        border: 1px solid transparent; border-radius: 13px;
+        background: transparent; color: var(--muted);
+        font-size: 13px; font-weight: 600; white-space: nowrap;
+        transition: all .25s ease;
+    }
+    .tab-button:hover { color: var(--text); background: rgba(255,255,255,.07); }
+    .tab-button.active-tab {
+        color: #fff;
+        background: linear-gradient(135deg, rgba(255,122,20,.30), rgba(255,122,20,.08));
+        border-color: rgba(255,122,20,.55);
+        box-shadow: 0 0 24px rgba(255,122,20,.25);
+    }
+    .tab-button.active-tab i { color: var(--orange); }
+
+    /* ---------- Tab panels ---------- */
+    .tab-panel { display: none; animation: rise .45s ease both; }
+    .tab-panel.active { display: block; }
+
+    .panel-title {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 12px;
+        padding-bottom: 16px; margin-bottom: 20px;
+        border-bottom: 1px solid var(--line);
+    }
+    .panel-title h3 { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; }
+    .panel-title h3 i {
+        width: 36px; height: 36px; display: grid; place-items: center;
+        border-radius: 11px; font-size: 14px; color: var(--orange);
+        background: rgba(255,122,20,.14); border: 1px solid rgba(255,122,20,.4);
+    }
+
+    /* ---------- Form fields ---------- */
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .form-grid .wide { grid-column: 1 / -1; }
+
+    .field label {
+        display: block; margin-bottom: 8px;
+        font-size: 11px; font-weight: 700; letter-spacing: 1px;
+        text-transform: uppercase; color: var(--muted);
+    }
+    .field .helptext { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); }
+    .field-error { margin-top: 6px; font-size: 12px; color: #ffc9c9; }
+    .field-error::before { content: "\f071"; font-family: "Font Awesome 6 Free"; font-weight: 900; margin-right: 6px; }
+
+    .content-wrapper .field textarea { min-height: 120px; resize: vertical; }
+    .content-wrapper .field select option { background: #06284d; color: #fff; }
+    .content-wrapper .field input[type=checkbox],
+    .content-wrapper .field input[type=radio] { width: 20px; height: 20px; accent-color: var(--orange); }
+
+    .content-wrapper .field input[type=file] { padding: 8px; cursor: pointer; }
+    .content-wrapper .field input[type=file]::file-selector-button {
+        margin-right: 14px; padding: 8px 16px;
+        border: 1px solid rgba(255,190,140,.7); border-radius: 99px;
+        background: linear-gradient(135deg, rgba(255,143,56,.95), rgba(255,122,20,.88));
+        color: #1a0d02; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+
+    .preview-img {
+        display: block; max-width: 100%; margin-top: 14px;
+        border-radius: 14px; border: 1px solid var(--line);
+        box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    }
+    .preview-img.main { width: 220px; }
+    .preview-img.sm   { width: 160px; }
+
+    /* ---------- Dynamic cards (formsets) ---------- */
+    .formset-list { counter-reset: card; }
+
+    .dynamic-card {
+        position: relative; margin-bottom: 16px; padding: 20px;
+        border: 1px solid var(--line); border-radius: 18px;
+        background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+        animation: rise .4s ease both;
+    }
+    .dynamic-card::before {
+        content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px;
+        border-radius: 3px; background: linear-gradient(var(--orange), var(--sky));
+    }
+    .dynamic-card .card-head {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 10px; margin-bottom: 16px;
+    }
+    .card-index { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+    .card-index::before {
+        counter-increment: card; content: counter(card, decimal-leading-zero);
+        padding: 4px 10px; border-radius: 99px; font-size: 11px; letter-spacing: 1px;
+        color: #ffd2ae; background: rgba(255,122,20,.14); border: 1px solid rgba(255,122,20,.45);
+    }
+
+    .remove-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        min-height: 38px; padding: 0 16px;
+        border: 1px solid rgba(255,107,107,.5); border-radius: 99px;
+        background: rgba(255,107,107,.14); color: #ffc9c9;
+        font-size: 12px; font-weight: 600; transition: all .2s ease;
+    }
+    .remove-btn:hover { background: rgba(255,107,107,.28); box-shadow: 0 0 20px rgba(255,107,107,.3); }
+
+    .empty-note {
+        padding: 30px 16px; text-align: center; font-size: 13px; color: var(--muted);
+        border: 1px dashed var(--line); border-radius: 18px;
+    }
+    .empty-note i { display: block; margin-bottom: 10px; font-size: 24px; color: var(--sky); }
+
+    .btn-sm { min-height: 40px; padding: 0 18px; font-size: 13px; }
+
+    /* ---------- Features (Name / Value rows) ---------- */
+    .feature-box {
+        margin-top: 18px; padding: 16px;
+        border: 1px solid var(--line); border-radius: 16px;
+        background: var(--glass-dark);
+    }
+    .feature-box-head {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+        font-size: 12px; font-weight: 700; letter-spacing: 1px;
+        text-transform: uppercase; color: var(--muted);
+    }
+    .feature-box-head i { color: var(--orange); margin-right: 8px; }
+
+    .feature-list { display: grid; gap: 10px; }
+
+    .feature-row {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        align-items: center; gap: 10px;
+        animation: rise .3s ease both;
+    }
+    .content-wrapper .feature-row input { min-height: 44px; }
+
+    .feature-remove {
+        width: 40px; height: 40px; display: grid; place-items: center;
+        border: 1px solid rgba(255,107,107,.5); border-radius: 50%;
+        background: rgba(255,107,107,.14); color: #ffc9c9; transition: all .2s ease;
+    }
+    .feature-remove:hover { background: rgba(255,107,107,.28); box-shadow: 0 0 18px rgba(255,107,107,.3); }
+
+    .feature-empty { display: none; font-size: 12px; color: var(--muted); text-align: center; padding: 6px 0; }
+    .feature-box:not(:has(.feature-row)) .feature-empty { display: block; }
+
+    /* ---------- Sticky action bar ---------- */
+    .content-wrapper .form-actions.glass-card {
+        position: sticky; bottom: 0; z-index: 20;
+        display: flex; justify-content: flex-end; gap: 12px;
+        padding: 14px 18px; margin-bottom: 4px; border-radius: 18px;
+        background: rgba(4, 29, 58, .75);
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 768px) {
+        .form-grid { grid-template-columns: 1fr; }
+        .tab-button { padding: 0 16px; font-size: 12px; }
+    }
+    @media (max-width: 600px) {
+        .page-head .btn { width: 100%; }
+        .dynamic-card { padding: 16px 14px 16px 18px; }
+        .panel-title .btn { width: 100%; }
+        .content-wrapper .form-actions.glass-card { flex-direction: column-reverse; }
+        .form-actions .btn { width: 100%; }
+        .preview-img.main { width: 100%; }
+
+        .feature-box-head .btn { width: 100%; }
+        .feature-row { grid-template-columns: minmax(0, 1fr) auto; }
+        .feature-row input:nth-of-type(1) { grid-column: 1; grid-row: 1; }
+        .feature-row input:nth-of-type(2) { grid-column: 1; grid-row: 2; }
+        .feature-remove { grid-column: 2; grid-row: 1 / 3; }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <h2>{{ page_title }}</h2>
+        <p>Manage project information and all related content.</p>
+    </div>
+    <a href="{% url 'project_list' %}" class="btn btn-ghost">
+        <i class="fa-solid fa-arrow-left"></i> Back
+    </a>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="projectForm" novalidate>
+
+    {% csrf_token %}
+
+    {% if project_form.non_field_errors %}
+        <div class="alert alert-error">{{ project_form.non_field_errors }}</div>
+    {% endif %}
+
+    <!-- Tabs -->
+    <div class="tabs-bar" role="tablist">
+        <button type="button" class="tab-button active-tab" data-tab="basic" role="tab">
+            <i class="fa-solid fa-circle-info"></i> Basic Information
+        </button>
+        <button type="button" class="tab-button" data-tab="structural" role="tab">
+            <i class="fa-solid fa-cubes"></i> Structural
+        </button>
+        <button type="button" class="tab-button" data-tab="features" role="tab">
+            <i class="fa-solid fa-list-check"></i> Features
+        </button>
+        <button type="button" class="tab-button" data-tab="gallery" role="tab">
+            <i class="fa-solid fa-images"></i> Gallery
+        </button>
+    </div>
+
+
+    <!-- ============ BASIC ============ -->
+    <section id="basic" class="tab-panel active">
+        <div class="glass-card">
+
+            <div class="panel-title">
+                <h3><i class="fa-solid fa-circle-info"></i> Project Information</h3>
+            </div>
+
+            <div class="form-grid">
+                {% for field in project_form %}
+                    <div class="field {% if field.name == 'description' %}wide{% endif %}">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+                        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if project.main_image %}
+                <p style="margin-top:20px;font-size:12px;color:var(--muted)">CURRENT MAIN IMAGE</p>
+                <img src="{{ project.main_image.url }}" class="preview-img main" alt="Current main image">
+            {% endif %}
+
+        </div>
+    </section>
+
+
+    <!-- ============ STRUCTURAL ============ -->
+    <section id="structural" class="tab-panel">
+
+        <!-- Narratives -->
+        <div class="glass-card">
+
+            <div class="panel-title">
+                <h3><i class="fa-solid fa-align-left"></i> Structural Narratives</h3>
+                <button type="button" onclick="addForm('narratives')" class="btn btn-sm">
+                    <i class="fa-solid fa-plus"></i> Add Narrative
+                </button>
+            </div>
+
+            {{ narrative_formset.management_form }}
+
+            <div class="formset-list" id="narratives-container" data-prefix="narratives">
+                {% for form in narrative_formset %}
+                    {% include 'projects/_dynamic_card.html' with form=form label='Narrative' wide='description' with_features=True %}
+                {% endfor %}
+            </div>
+
+            <div class="empty-note hidden" id="narratives-empty">
+                <i class="fa-regular fa-file-lines"></i> No narratives added yet.
+            </div>
+
+            <template id="tpl-narratives">
+                {% include 'projects/_dynamic_card.html' with form=narrative_formset.empty_form label='Narrative' wide='description' with_features=True %}
+            </template>
+
+        </div>
+
+        <!-- Structural images -->
+        <div class="glass-card">
+
+            <div class="panel-title">
+                <h3><i class="fa-solid fa-image"></i> Structural Images</h3>
+                <button type="button" onclick="addForm('structural')" class="btn btn-sm">
+                    <i class="fa-solid fa-plus"></i> Add Structural Image
+                </button>
+            </div>
+
+            {{ structural_formset.management_form }}
+
+            <div class="formset-list" id="structural-container" data-prefix="structural">
+                {% for form in structural_formset %}
+                    {% include 'projects/_dynamic_card.html' with form=form label='Structural Image' wide='' with_features=True %}
+                {% endfor %}
+            </div>
+
+            <div class="empty-note hidden" id="structural-empty">
+                <i class="fa-regular fa-image"></i> No structural images added yet.
+            </div>
+
+            <template id="tpl-structural">
+                {% include 'projects/_dynamic_card.html' with form=structural_formset.empty_form label='Structural Image' wide='' with_features=True %}
+            </template>
+
+        </div>
+    </section>
+
+
+    <!-- ============ FEATURES ============ -->
+    <section id="features" class="tab-panel">
+
+        <div class="glass-card">
+
+            <div class="panel-title">
+                <h3><i class="fa-solid fa-star"></i> Project Features</h3>
+            </div>
+
+            {% for error in feature_form.non_field_errors %}
+                <p class="field-error" style="margin-bottom:14px">{{ error }}</p>
+            {% endfor %}
+
+            <div class="form-grid">
+                {% for field in feature_form %}
+                    <div class="field {% if field.name == 'description' %}wide{% endif %}">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+                        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="glass-card">
+
+            <div class="panel-title">
+                <h3><i class="fa-solid fa-list-check"></i> Feature Items</h3>
+                <button type="button" onclick="addForm('feature_items')" class="btn btn-sm">
+                    <i class="fa-solid fa-plus"></i> Add Feature Item
+                </button>
+            </div>
+
+            {{ feature_items_formset.management_form }}
+
+            <div class="formset-list" id="feature_items-container" data-prefix="feature_items">
+                {% for form in feature_items_formset %}
+                    {% include 'projects/_dynamic_card.html' with form=form label='Feature' wide='description' %}
+                {% endfor %}
+            </div>
+
+            <div class="empty-note hidden" id="feature_items-empty">
+                <i class="fa-regular fa-square-check"></i> No feature items added yet.
+            </div>
+
+            <template id="tpl-feature_items">
+                {% include 'projects/_dynamic_card.html' with form=feature_items_formset.empty_form label='Feature' wide='description' %}
+            </template>
+
+        </div>
+    </section>
+
+
+    <!-- ============ GALLERY ============ -->
+    <section id="gallery" class="tab-panel">
+        <div class="glass-card">
+
+            <div class="panel-title">
+                <h3><i class="fa-solid fa-images"></i> Project Gallery</h3>
+                <button type="button" onclick="addForm('gallery')" class="btn btn-sm">
+                    <i class="fa-solid fa-plus"></i> Add Gallery Image
+                </button>
+            </div>
+
+            {{ gallery_formset.management_form }}
+
+            <div class="formset-list" id="gallery-container" data-prefix="gallery">
+                {% for form in gallery_formset %}
+                    {% include 'projects/_dynamic_card.html' with form=form label='Image' wide='description' %}
+                {% endfor %}
+            </div>
+
+            <div class="empty-note hidden" id="gallery-empty">
+                <i class="fa-regular fa-images"></i> No gallery images added yet.
+            </div>
+
+            <template id="tpl-gallery">
+                {% include 'projects/_dynamic_card.html' with form=gallery_formset.empty_form label='Image' wide='description' %}
+            </template>
+
+        </div>
+    </section>
+
+
+    <!-- Actions -->
+    <div class="glass-card form-actions">
+        <a href="{% url 'project_list' %}" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn">
+            <i class="fa-solid fa-floppy-disk"></i>
+            {% if is_edit %}Update Project{% else %}Create Project{% endif %}
+        </button>
+    </div>
+
+</form>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+/* ---------- Tabs ---------- */
+const tabButtons = document.querySelectorAll('.tab-button');
+const tabPanels  = document.querySelectorAll('.tab-panel');
+
+function openTab(id) {
+    tabButtons.forEach(b => b.classList.toggle('active-tab', b.dataset.tab === id));
+    tabPanels.forEach(p => p.classList.toggle('active', p.id === id));
+    const activeBtn = document.querySelector('.tab-button.active-tab');
+    activeBtn?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+}
+
+tabButtons.forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.tab)));
+
+/* After a failed save, jump to the first tab that has an error */
+const firstError = document.querySelector('.field-error');
+if (firstError) {
+    const panel = firstError.closest('.tab-panel');
+    if (panel) openTab(panel.id);
+}
+
+/* ---------- Dynamic formsets ---------- */
+const formsetTypes = ['narratives', 'structural', 'feature_items', 'gallery'];
+
+function refreshEmpty(type) {
+    const container = document.getElementById(`${type}-container`);
+    const note = document.getElementById(`${type}-empty`);
+    if (!container || !note) return;
+    const visible = container.querySelectorAll('.dynamic-card:not(.hidden)').length;
+    note.classList.toggle('hidden', visible > 0);
+}
+
+function addForm(type) {
+    const total = document.getElementById(`id_${type}-TOTAL_FORMS`);
+    const tpl = document.getElementById(`tpl-${type}`);
+    const container = document.getElementById(`${type}-container`);
+    if (!total || !tpl || !container) return;
+
+    const index = parseInt(total.value, 10);
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = tpl.innerHTML.replace(/__prefix__/g, index).trim();
+
+    const card = wrapper.firstElementChild;
+    container.appendChild(card);
+    total.value = index + 1;
+
+    refreshEmpty(type);
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function removeForm(button) {
+    const card = button.closest('.dynamic-card');
+    const container = card.closest('.formset-list');
+    const type = container.dataset.prefix;
+
+    const deleteField = card.querySelector('input[name$="-DELETE"]');
+    const idField = card.querySelector('input[name$="-id"]');
+
+    if (idField && idField.value && deleteField) {
+        deleteField.checked = true;      /* saved record: mark for deletion */
+        card.classList.add('hidden');
+    } else {
+        card.remove();                   /* unsaved card: just drop it */
+    }
+    refreshEmpty(type);
+}
+
+formsetTypes.forEach(refreshEmpty);
+
+/* ---------- Feature rows (Name / Value) ---------- */
+function addFeature(button) {
+    const list = button.closest('.feature-box').querySelector('.feature-list');
+    const prefix = list.dataset.prefix;
+
+    const row = document.createElement('div');
+    row.className = 'feature-row';
+
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.name = `${prefix}-feature-name`;
+    name.placeholder = 'Name (e.g. Foundation)';
+    name.maxLength = 255;
+    name.setAttribute('aria-label', 'Feature name');
+
+    const value = document.createElement('input');
+    value.type = 'text';
+    value.name = `${prefix}-feature-value`;
+    value.placeholder = 'Value (e.g. Raft Foundation)';
+    value.maxLength = 255;
+    value.setAttribute('aria-label', 'Feature value');
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'feature-remove';
+    remove.setAttribute('aria-label', 'Remove feature');
+    remove.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+    remove.addEventListener('click', () => removeFeature(remove));
+
+    row.append(name, value, remove);
+    list.appendChild(row);
+    name.focus();
+}
+
+function removeFeature(button) {
+    button.closest('.feature-row').remove();
+}
+
+/* Enter in a feature input never submits the form:
+   Name -> jumps to Value, Value -> adds the next row */
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.matches('.feature-row input')) return;
+    e.preventDefault();
+
+    const row = e.target.closest('.feature-row');
+    const inputs = row.querySelectorAll('input');
+
+    if (e.target === inputs[0]) {
+        inputs[1].focus();
+    } else {
+        e.target.closest('.feature-box').querySelector('.feature-box-head button').click();
+    }
+});
+</script>
+{% endblock %}

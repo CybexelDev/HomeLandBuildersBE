@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ project.title }} | Homeland Builders{% endblock %}
+
+{% block page_heading %}Project Details{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hidden { display: none !important; }
+
+    .page-head {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 14px; margin-bottom: 20px;
+    }
+    .page-head h2 { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+    .page-head p  { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .head-actions form { margin: 0; }
+    .btn-sm { min-height: 40px; padding: 0 18px; font-size: 13px; }
+    .btn-danger { background: rgba(255,107,107,.14); border-color: rgba(255,107,107,.5); color: #ffc9c9; box-shadow: none; }
+    .btn-danger:hover { background: rgba(255,107,107,.28); box-shadow: 0 0 22px rgba(255,107,107,.3); }
+
+    /* Hero */
+    .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .hero-image {
+        width: 100%; aspect-ratio: 16 / 10; object-fit: cover;
+        border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,.45);
+    }
+    .hero-placeholder {
+        width: 100%; aspect-ratio: 16 / 10; display: grid; place-items: center; text-align: center;
+        border: 1px dashed var(--line); border-radius: 18px; color: var(--muted); font-size: 13px;
+    }
+    .hero-placeholder i { display: block; font-size: 32px; margin-bottom: 10px; color: var(--sky); }
+    .hero-title { font-size: 24px; font-weight: 800; letter-spacing: -.3px; line-height: 1.2; margin-top: 14px; }
+
+    .badge-success { border-color: rgba(74,222,128,.5); background: rgba(74,222,128,.14); color: #c5f7d7; }
+    .badge-warning { border-color: rgba(255,196,77,.5); background: rgba(255,196,77,.14); color: #ffe6b0; }
+
+    .meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
+    .meta-item { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.05); }
+    .meta-item small { display: block; font-size: 10px; letter-spacing: 1.2px; color: var(--muted); text-transform: uppercase; }
+    .meta-item strong { display: block; margin-top: 6px; font-size: 14px; word-break: break-word; }
+    .description { font-size: 14px; line-height: 1.8; color: var(--muted); white-space: pre-line; }
+
+    /* Section titles */
+    .panel-title {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 12px; padding-bottom: 16px; margin-bottom: 20px;
+        border-bottom: 1px solid var(--line);
+    }
+    .panel-title h3 { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; }
+    .panel-title h3 i {
+        width: 36px; height: 36px; display: grid; place-items: center;
+        border-radius: 11px; font-size: 14px; color: var(--orange);
+        background: rgba(255,122,20,.14); border: 1px solid rgba(255,122,20,.4);
+    }
+    .section-intro { font-size: 13px; line-height: 1.7; color: var(--muted); margin-bottom: 18px; white-space: pre-line; }
+
+    /* Cards */
+    .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .item-card {
+        position: relative; overflow: hidden;
+        border: 1px solid var(--line); border-radius: 18px;
+        background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+        transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+    .item-card:hover { transform: translateY(-4px); border-color: rgba(255,122,20,.45); box-shadow: 0 16px 40px rgba(0,0,0,.4), 0 0 24px rgba(255,122,20,.15); }
+    .item-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+    .item-body { padding: 16px; }
+    .item-body h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .item-body .sub { font-size: 12px; color: var(--sky); margin-bottom: 8px; }
+    .item-body p { font-size: 13px; line-height: 1.7; color: var(--muted); white-space: pre-line; }
+
+    .text-card { padding: 18px 18px 18px 22px; }
+    .text-card::before {
+        content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px;
+        border-radius: 3px; background: linear-gradient(var(--orange), var(--sky));
+    }
+
+    /* Feature chips (name / value) */
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chip {
+        display: inline-flex; flex-direction: column; gap: 2px;
+        padding: 8px 14px; border: 1px solid rgba(255,122,20,.4); border-radius: 12px;
+        background: rgba(255,122,20,.1);
+    }
+    .chip small { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    .chip strong { font-size: 13px; color: #ffd2ae; }
+
+    .empty-note {
+        padding: 30px 16px; text-align: center; font-size: 13px; color: var(--muted);
+        border: 1px dashed var(--line); border-radius: 18px;
+    }
+    .empty-note i { display: block; margin-bottom: 10px; font-size: 24px; color: var(--sky); }
+
+    /* Lightbox */
+    .zoomable { cursor: zoom-in; }
+    .lightbox {
+        position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px;
+        background: rgba(2,10,24,.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    .lightbox.show { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 100%; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+    .lightbox-close {
+        position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px;
+        width: 44px; height: 44px; border-radius: 50%;
+        border: 1px solid var(--line); background: rgba(255,255,255,.12); color: #fff; font-size: 18px;
+    }
+
+    @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) {
+        .head-actions { width: 100%; }
+        .head-actions .btn, .head-actions form { flex: 1 1 100%; }
+        .head-actions form .btn { width: 100%; }
+        .hero-title { font-size: 20px; }
+        .item-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <h2>{{ project.title }}</h2>
+        <p>Full overview of this project and all related content.</p>
+    </div>
+
+    <div class="head-actions">
+        <a href="{% url 'project_list' %}" class="btn btn-ghost btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+        <a href="{% url 'project_edit' project.id %}" class="btn btn-sm">
+            <i class="fa-solid fa-pen-to-square"></i> Edit
+        </a>
+        <form method="POST" action="{% url 'project_delete' project.id %}"
+              onsubmit="return confirm('Are you sure you want to delete this project and all its related records?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-danger">
+                <i class="fa-solid fa-trash"></i> Delete
+            </button>
+        </form>
+    </div>
+</div>
+
+
+<!-- ============ OVERVIEW ============ -->
+<div class="glass-card">
+    <div class="hero">
+
+        <div>
+            {% if project.main_image %}
+                <img src="{{ project.main_image.url }}" alt="{{ project.title }}" class="hero-image zoomable">
+            {% else %}
+                <div class="hero-placeholder">
+                    <div><i class="fa-regular fa-image"></i> No main image uploaded</div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div>
+            {% if project.status == 'completed' %}
+                <span class="badge badge-success">Completed</span>
+            {% else %}
+                <span class="badge badge-warning">In Progress</span>
+            {% endif %}
+
+            <h3 class="hero-title">{{ project.title }}</h3>
+
+            <div class="meta-grid">
+                <div class="meta-item"><small>Category</small><strong>{{ project.category.name|default:"-" }}</strong></div>
+                <div class="meta-item"><small>Sub Category</small><strong>{{ project.subcategory_name|default:"-" }}</strong></div>
+                <div class="meta-item"><small>City</small><strong>{{ project.city|default:"-" }}</strong></div>
+                <div class="meta-item"><small>Completion Year</small><strong>{{ project.year_of_completion|default:"-" }}</strong></div>
+                <div class="meta-item"><small>Land Area</small><strong>{{ project.land_area|default:"-" }}</strong></div>
+                <div class="meta-item"><small>Build Area</small><strong>{{ project.build_area|default:"-" }}</strong></div>
+                <div class="meta-item" style="grid-column: 1 / -1"><small>Structural System</small><strong>{{ project.structural_system|default:"-" }}</strong></div>
+            </div>
+
+            {% if project.description %}
+                <p class="description">{{ project.description }}</p>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ============ STRUCTURAL NARRATIVES ============ -->
+<div class="glass-card">
+    <div class="panel-title">
+        <h3><i class="fa-solid fa-align-left"></i> Structural Narratives</h3>
+        <span class="badge">{{ project.structural_narratives.all|length }}</span>
+    </div>
+
+    {% if project.structural_narratives.all %}
+        <div class="item-grid">
+            {% for narrative in project.structural_narratives.all %}
+                <div class="item-card text-card">
+                    <h4 style="font-size:14px;font-weight:700;margin-bottom:8px">{{ narrative.title }}</h4>
+                    {% if narrative.description %}
+                        <p style="font-size:13px;line-height:1.7;color:var(--muted);white-space:pre-line">{{ narrative.description }}</p>
+                    {% endif %}
+
+                    {% if narrative.features.all %}
+                        <div class="chip-list">
+                            {% for feature in narrative.features.all %}
+                                <span class="chip"><small>{{ feature.name }}</small><strong>{{ feature.value }}</strong></span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-note"><i class="fa-regular fa-file-lines"></i> No narratives added.</div>
+    {% endif %}
+</div>
+
+
+<!-- ============ STRUCTURAL IMAGES ============ -->
+<div class="glass-card">
+    <div class="panel-title">
+        <h3><i class="fa-solid fa-image"></i> Structural Images</h3>
+        <span class="badge">{{ project.structural_images.all|length }}</span>
+    </div>
+
+    {% if project.structural_images.all %}
+        <div class="item-grid">
+            {% for item in project.structural_images.all %}
+                <div class="item-card">
+                    {% if item.image %}
+                        <img src="{{ item.image.url }}" alt="{{ item.title }}" class="zoomable" loading="lazy">
+                    {% endif %}
+                    <div class="item-body">
+                        <h4>{{ item.title }}</h4>
+                        {% if item.subtitle %}<div class="sub">{{ item.subtitle }}</div>{% endif %}
+
+                        {% if item.features.all %}
+                            <div class="chip-list">
+                                {% for feature in item.features.all %}
+                                    <span class="chip"><small>{{ feature.name }}</small><strong>{{ feature.value }}</strong></span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-note"><i class="fa-regular fa-image"></i> No structural images added.</div>
+    {% endif %}
+</div>
+
+
+<!-- ============ PROJECT FEATURES ============ -->
+<div class="glass-card">
+
+    {% with features=project.project_features %}
+
+        <div class="panel-title">
+            <h3><i class="fa-solid fa-list-check"></i> {{ features.title|default:"Project Features" }}</h3>
+            <span class="badge">{{ features.features.all|length }}</span>
+        </div>
+
+        {% if features.description %}
+            <p class="section-intro">{{ features.description }}</p>
+        {% endif %}
+
+        {% if features.features.all %}
+            <div class="item-grid">
+                {% for item in features.features.all %}
+                    <div class="item-card">
+                        {% if item.image %}
+                            <img src="{{ item.image.url }}" alt="{{ item.name }}" class="zoomable" loading="lazy">
+                        {% endif %}
+                        <div class="item-body">
+                            <h4>{{ item.name }}</h4>
+                            {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-note"><i class="fa-regular fa-square-check"></i> No feature items added.</div>
+        {% endif %}
+
+    {% endwith %}
+
+</div>
+
+
+<!-- ============ GALLERY ============ -->
+<div class="glass-card">
+    <div class="panel-title">
+        <h3><i class="fa-solid fa-images"></i> {{ project.gallery_title|default:"Project Gallery" }}</h3>
+        <span class="badge">{{ project.images.all|length }}</span>
+    </div>
+
+    {% if project.images.all %}
+        <div class="item-grid">
+            {% for item in project.images.all %}
+                <div class="item-card">
+                    {% if item.image %}
+                        <img src="{{ item.image.url }}" alt="{{ item.title|default:'Gallery image' }}" class="zoomable" loading="lazy">
+                    {% endif %}
+                    {% if item.title or item.description %}
+                        <div class="item-body">
+                            {% if item.title %}<h4>{{ item.title }}</h4>{% endif %}
+                            {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-note"><i class="fa-regular fa-images"></i> No gallery images added.</div>
+    {% endif %}
+</div>
+
+
+<!-- Image preview -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close preview">
+        <i class="fa-solid fa-xmark"></i>
+    </button>
+    <img src="" alt="" id="lightboxImg">
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightboxImg');
+
+document.querySelectorAll('.zoomable').forEach(img => {
+    img.addEventListener('click', () => {
+        lightboxImg.src = img.src;
+        lightboxImg.alt = img.alt;
+        lightbox.classList.add('show');
+    });
+});
+
+function closeLightbox() {
+    lightbox.classList.remove('show');
+    lightboxImg.src = '';
+}
+
+lightbox.addEventListener('click', e => { if (e.target !== lightboxImg) closeLightbox(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+</script>
+{% endblock %}

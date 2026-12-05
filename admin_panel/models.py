@@ -1,6 +1,13 @@
 from django.db import models
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 import re
+import uuid
+import os
+from django.core.validators import (
+    FileExtensionValidator,
+    MinValueValidator
+)
 
 def validate_contact_name(value):
 
@@ -96,11 +103,33 @@ def validate_full_name(value):
             "Full name must contain letters."
         )
 
+
+def validate_image_size(value):
+
+    max_size = 5 * 1024 * 1024
+
+    if value.size > max_size:
+
+        raise ValidationError(
+            'Image size must not exceed 5 MB.'
+        )
+
+
+def validate_required_text(value):
+
+    if not value or not value.strip():
+
+        raise ValidationError(
+            'This field cannot be empty or contain only spaces.'
+        )
+
+
 class ProjectCategory(models.Model):
 
     name = models.CharField(
         max_length=150,
-        unique=True
+        unique=True,
+        validators=[validate_required_text]
     )
 
     created_at = models.DateTimeField(
@@ -110,6 +139,31 @@ class ProjectCategory(models.Model):
     updated_at = models.DateTimeField(
         auto_now=True
     )
+
+    def clean(self):
+
+        super().clean()
+
+        if self.name:
+
+            self.name = self.name.strip()
+
+            if ProjectCategory.objects.filter(
+                name__iexact=self.name
+            ).exclude(pk=self.pk).exists():
+
+                raise ValidationError({
+                    'name': 'This project category already exists.'
+                })
+
+    def save(self, *args, **kwargs):
+
+        if self.name:
+            self.name = self.name.strip()
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
 
     def __str__(self):
 
@@ -124,7 +178,6 @@ class ProjectCategory(models.Model):
         verbose_name_plural = 'Project Categories'
 
 
-
 class Project(models.Model):
 
     PROJECT_STATUS_CHOICES = [
@@ -135,14 +188,16 @@ class Project(models.Model):
 
     ]
 
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
     category = models.ForeignKey(
         ProjectCategory,
         on_delete=models.PROTECT,
         related_name='projects'
-    )
-
-    title = models.CharField(
-        max_length=255
     )
 
     subcategory_name = models.CharField(
@@ -151,14 +206,23 @@ class Project(models.Model):
         null=True
     )
 
-    description = models.TextField()
+    title = models.CharField(
+        max_length=255,
+        validators=[validate_required_text]
+    )
+
+    description = models.TextField(
+        validators=[validate_required_text]
+    )
 
     land_area = models.CharField(
-        max_length=100
+        max_length=100,
+        validators=[validate_required_text]
     )
 
     build_area = models.CharField(
-        max_length=100
+        max_length=100,
+        validators=[validate_required_text]
     )
 
     status = models.CharField(
@@ -168,16 +232,21 @@ class Project(models.Model):
     )
 
     structural_system = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
     city = models.CharField(
-        max_length=150
+        max_length=150,
+        validators=[validate_required_text]
     )
 
     year_of_completion = models.PositiveIntegerField(
         blank=True,
-        null=True
+        null=True,
+        validators=[
+            MinValueValidator(1)
+        ]
     )
 
     gallery_title = models.CharField(
@@ -189,7 +258,13 @@ class Project(models.Model):
     main_image = models.ImageField(
         upload_to='homeland/projects/',
         blank=True,
-        null=True
+        null=True,
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=['jpg', 'jpeg', 'png', 'webp']
+            ),
+            validate_image_size
+        ]
     )
 
     created_at = models.DateTimeField(
@@ -199,6 +274,41 @@ class Project(models.Model):
     updated_at = models.DateTimeField(
         auto_now=True
     )
+
+    def clean(self):
+
+        super().clean()
+
+        if self.title:
+            self.title = self.title.strip()
+
+        if self.city:
+            self.city = self.city.strip()
+
+        if self.subcategory_name:
+            self.subcategory_name = self.subcategory_name.strip()
+
+        if self.gallery_title:
+            self.gallery_title = self.gallery_title.strip()
+
+        if self.year_of_completion:
+
+            from django.utils import timezone
+
+            current_year = timezone.now().year
+
+            if self.year_of_completion > current_year:
+
+                raise ValidationError({
+                    'year_of_completion':
+                    'Year of completion cannot be in the future.'
+                })
+
+    def save(self, *args, **kwargs):
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
 
     def __str__(self):
 
@@ -222,10 +332,13 @@ class ProjectStructuralNarrative(models.Model):
     )
 
     title = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
-    description = models.TextField()
+    description = models.TextField(
+        validators=[validate_required_text]
+    )
 
     created_at = models.DateTimeField(
         auto_now_add=True
@@ -235,13 +348,31 @@ class ProjectStructuralNarrative(models.Model):
         auto_now=True
     )
 
+    def clean(self):
+
+        super().clean()
+
+        if self.title:
+            self.title = self.title.strip()
+
+    def save(self, *args, **kwargs):
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
+
         return f"{self.title} - {self.project.title}"
 
     class Meta:
+
         ordering = ['created_at']
+
         verbose_name = 'Project Structural Narrative'
+
         verbose_name_plural = 'Project Structural Narratives'
+
 
 class StructuralNarrativeFeature(models.Model):
 
@@ -252,11 +383,13 @@ class StructuralNarrativeFeature(models.Model):
     )
 
     name = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
     value = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
     created_at = models.DateTimeField(
@@ -267,12 +400,32 @@ class StructuralNarrativeFeature(models.Model):
         auto_now=True
     )
 
+    def clean(self):
+
+        super().clean()
+
+        if self.name:
+            self.name = self.name.strip()
+
+        if self.value:
+            self.value = self.value.strip()
+
+    def save(self, *args, **kwargs):
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
+
         return f"{self.name}: {self.value}"
 
     class Meta:
+
         ordering = ['created_at']
+
         verbose_name = 'Structural Narrative Feature'
+
         verbose_name_plural = 'Structural Narrative Features'
 
 
@@ -285,15 +438,23 @@ class ProjectStructuralImage(models.Model):
     )
 
     title = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
     subtitle = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
     image = models.ImageField(
-        upload_to='homeland/projects/structural_images/'
+        upload_to='homeland/projects/structural_images/',
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=['jpg', 'jpeg', 'png', 'webp']
+            ),
+            validate_image_size
+        ]
     )
 
     created_at = models.DateTimeField(
@@ -304,12 +465,32 @@ class ProjectStructuralImage(models.Model):
         auto_now=True
     )
 
+    def clean(self):
+
+        super().clean()
+
+        if self.title:
+            self.title = self.title.strip()
+
+        if self.subtitle:
+            self.subtitle = self.subtitle.strip()
+
+    def save(self, *args, **kwargs):
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
+
         return f"{self.title} - {self.project.title}"
 
     class Meta:
+
         ordering = ['created_at']
+
         verbose_name = 'Project Structural Image'
+
         verbose_name_plural = 'Project Structural Images'
 
 
@@ -322,11 +503,13 @@ class StructuralImageFeature(models.Model):
     )
 
     name = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
     value = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
     created_at = models.DateTimeField(
@@ -337,14 +520,33 @@ class StructuralImageFeature(models.Model):
         auto_now=True
     )
 
+    def clean(self):
+
+        super().clean()
+
+        if self.name:
+            self.name = self.name.strip()
+
+        if self.value:
+            self.value = self.value.strip()
+
+    def save(self, *args, **kwargs):
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
+
         return f"{self.name}: {self.value}"
 
     class Meta:
-        ordering = ['created_at']
-        verbose_name = 'Structural Image Feature'
-        verbose_name_plural = 'Structural Image Features'
 
+        ordering = ['created_at']
+
+        verbose_name = 'Structural Image Feature'
+
+        verbose_name_plural = 'Structural Image Features'
 
 
 class ProjectFeatures(models.Model):
@@ -356,10 +558,13 @@ class ProjectFeatures(models.Model):
     )
 
     title = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
-    description = models.TextField()
+    description = models.TextField(
+        validators=[validate_required_text]
+    )
 
     created_at = models.DateTimeField(
         auto_now_add=True
@@ -369,11 +574,27 @@ class ProjectFeatures(models.Model):
         auto_now=True
     )
 
+    def clean(self):
+
+        super().clean()
+
+        if self.title:
+            self.title = self.title.strip()
+
+    def save(self, *args, **kwargs):
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
+
         return f"{self.title} - {self.project.title}"
 
     class Meta:
+
         verbose_name = 'Project Features'
+
         verbose_name_plural = 'Project Features'
 
 
@@ -386,14 +607,23 @@ class ProjectFeatureItem(models.Model):
     )
 
     image = models.ImageField(
-        upload_to='homeland/projects/features/'
+        upload_to='homeland/projects/features/',
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=['jpg', 'jpeg', 'png', 'webp']
+            ),
+            validate_image_size
+        ]
     )
 
     name = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
-    description = models.TextField()
+    description = models.TextField(
+        validators=[validate_required_text]
+    )
 
     created_at = models.DateTimeField(
         auto_now_add=True
@@ -403,14 +633,30 @@ class ProjectFeatureItem(models.Model):
         auto_now=True
     )
 
+    def clean(self):
+
+        super().clean()
+
+        if self.name:
+            self.name = self.name.strip()
+
+    def save(self, *args, **kwargs):
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
+
         return self.name
 
     class Meta:
-        ordering = ['created_at']
-        verbose_name = 'Project Feature Item'
-        verbose_name_plural = 'Project Feature Items'
 
+        ordering = ['created_at']
+
+        verbose_name = 'Project Feature Item'
+
+        verbose_name_plural = 'Project Feature Items'
 
 
 class ProjectImage(models.Model):
@@ -422,7 +668,8 @@ class ProjectImage(models.Model):
     )
 
     title = models.CharField(
-        max_length=255
+        max_length=255,
+        validators=[validate_required_text]
     )
 
     description = models.TextField(
@@ -430,11 +677,20 @@ class ProjectImage(models.Model):
     )
 
     image = models.ImageField(
-        upload_to='homeland/projects/gallery/'
+        upload_to='homeland/projects/gallery/',
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=['jpg', 'jpeg', 'png', 'webp']
+            ),
+            validate_image_size
+        ]
     )
 
     display_order = models.PositiveIntegerField(
-        default=0
+        default=0,
+        validators=[
+            MinValueValidator(0)
+        ]
     )
 
     created_at = models.DateTimeField(
@@ -445,15 +701,33 @@ class ProjectImage(models.Model):
         auto_now=True
     )
 
+    def clean(self):
+
+        super().clean()
+
+        if self.title:
+            self.title = self.title.strip()
+
+        if self.description:
+            self.description = self.description.strip()
+
+    def save(self, *args, **kwargs):
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
+
         return f"{self.title} - {self.project.title}"
 
     class Meta:
+
         ordering = ['display_order', '-created_at']
+
         verbose_name = 'Project Image'
+
         verbose_name_plural = 'Project Images'
-
-
 
 
 class Enquiry(models.Model):
@@ -615,3 +889,73 @@ class Contact(models.Model):
         verbose_name = 'Contact Enquiry'
 
         verbose_name_plural = 'Contact Enquiries'
+
+
+
+class EmailSubscription(models.Model):
+
+    email = models.EmailField(
+        unique=True,
+        validators=[validate_email],
+        error_messages={
+            'unique': 'This email is already subscribed.'
+        }
+    )
+
+    is_active = models.BooleanField(
+        default=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def clean(self):
+
+        super().clean()
+
+        if self.email:
+
+            self.email = self.email.strip().lower()
+
+            if not self.email:
+
+                raise ValidationError({
+                    'email': 'Email address is required.'
+                })
+
+            validate_email(self.email)
+
+            if EmailSubscription.objects.filter(
+                email__iexact=self.email
+            ).exclude(pk=self.pk).exists():
+
+                raise ValidationError({
+                    'email': 'This email is already subscribed.'
+                })
+
+    def save(self, *args, **kwargs):
+
+        if self.email:
+
+            self.email = self.email.strip().lower()
+
+        self.full_clean()
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+
+        return self.email
+
+    class Meta:
+
+        ordering = ['-created_at']
+
+        verbose_name = 'Email Subscription'
+
+        verbose_name_plural = 'Email Subscriptions'

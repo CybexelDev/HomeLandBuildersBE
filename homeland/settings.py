@@ -187,3 +187,4 @@ REST_FRAMEWORK = {
 
 }
 
+LOGIN_URL = '/admin-panel/login/'

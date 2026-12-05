@@ -1,0 +1,66 @@
+<div class="dynamic-card">
+
+    {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+    <div class="card-head">
+        <span class="card-index">{{ label }}</span>
+        <button type="button" class="remove-btn" onclick="removeForm(this)">
+            <i class="fa-solid fa-trash"></i> Remove
+        </button>
+    </div>
+
+    <div class="form-grid">
+        {% for field in form.visible_fields %}
+
+            {% if field.name == 'DELETE' %}
+                <div class="hidden">{{ field }}</div>
+            {% else %}
+                <div class="field {% if field.name in wide %}wide{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+                    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+
+        {% endfor %}
+    </div>
+
+    {% if form.instance.pk and form.instance.image %}
+        <img src="{{ form.instance.image.url }}" class="preview-img sm" alt="Current image">
+    {% endif %}
+
+    {% if with_features %}
+    <div class="feature-box">
+
+        <div class="feature-box-head">
+            <span><i class="fa-solid fa-list-ul"></i> Features</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="addFeature(this)">
+                <i class="fa-solid fa-plus"></i> Add Feature
+            </button>
+        </div>
+
+        <div class="feature-list" data-prefix="{{ form.prefix }}">
+            {% for row in form.feature_rows %}
+                <div class="feature-row">
+                    <input type="text" name="{{ form.prefix }}-feature-name" value="{{ row.name }}"
+                           placeholder="Name (e.g. Foundation)" maxlength="255" aria-label="Feature name">
+                    <input type="text" name="{{ form.prefix }}-feature-value" value="{{ row.value }}"
+                           placeholder="Value (e.g. Raft Foundation)" maxlength="255" aria-label="Feature value">
+                    <button type="button" class="feature-remove" onclick="removeFeature(this)" aria-label="Remove feature">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% for error in form.feature_errors %}
+            <p class="field-error">{{ error }}</p>
+        {% endfor %}
+
+        <p class="feature-empty">No features yet. Click “Add Feature”.</p>
+
+    </div>
+    {% endif %}
+
+</div>

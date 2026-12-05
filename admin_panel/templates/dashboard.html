@@ -1,0 +1,668 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | Homeland Builders{% endblock %}
+
+{% block page_heading %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Uses the theme variables and .glass-card from base.html */
+
+.dashboard-welcome {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 24px;
+    animation: rise .7s ease both;
+}
+
+.dashboard-welcome h2 {
+    font-size: clamp(20px, 2.6vw, 28px);
+    letter-spacing: -.5px;
+    margin-bottom: 8px;
+}
+
+.dashboard-welcome h2 span {
+    background: linear-gradient(90deg, var(--orange), #ffb274);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.dashboard-welcome p { color: var(--muted); font-size: 13px; }
+
+.live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border: 1px solid rgba(74, 222, 128, .45);
+    border-radius: 99px;
+    background: rgba(74, 222, 128, .12);
+    color: #c5f7d7;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.live-pill i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 10px #4ade80;
+    animation: pulse 1.8s ease-in-out infinite;
+}
+
+/* ---------- Stat cards ---------- */
+.stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    --accent: var(--sky);
+    margin-bottom: 0;
+    padding: 22px;
+    min-width: 0;
+    overflow: hidden;
+    transition: transform .3s ease, box-shadow .3s ease;
+    animation: rise .7s ease both;
+}
+
+.stat-card:nth-child(2) { animation-delay: .08s; }
+.stat-card:nth-child(3) { animation-delay: .16s; }
+.stat-card:nth-child(4) { animation-delay: .24s; }
+
+.stat-card::after {
+    content: "";
+    position: absolute;
+    right: -40px;
+    bottom: -40px;
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--accent), transparent 70%);
+    opacity: .25;
+    pointer-events: none;
+    transition: opacity .3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 26px 60px rgba(0, 0, 0, .45), 0 0 34px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.stat-card:hover::after { opacity: .45; }
+
+.accent-blue   { --accent: var(--sky); }
+.accent-orange { --accent: var(--orange); }
+.accent-purple { --accent: #b48cff; }
+.accent-green  { --accent: #4ade80; }
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.stat-label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .3px; }
+
+.stat-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.stat-value {
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+}
+
+.stat-note { font-size: 11px; color: var(--muted); margin-top: 10px; }
+
+/* ---------- Panels ---------- */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.panel { margin-bottom: 0; padding: 22px; min-width: 0; animation: rise .8s ease both; }
+
+.panel-full { margin-bottom: 20px; }
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.panel-header h3 { font-size: 15px; font-weight: 700; }
+.panel-header p { color: var(--muted); font-size: 11px; margin-top: 5px; }
+
+.panel-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .08);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    transition: all .25s;
+}
+
+.panel-link:hover { border-color: var(--orange); background: rgba(255, 122, 20, .18); }
+
+.chart-container { position: relative; height: 300px; width: 100%; }
+
+.status-chart-container { position: relative; height: 245px; }
+
+.status-summary {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+
+.status-summary span { font-size: 11px; color: var(--muted); }
+
+.status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+/* ---------- Activity ---------- */
+.activity-list { display: flex; flex-direction: column; gap: 6px; }
+
+.activity-item {
+    --accent: var(--sky);
+    display: flex;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    transition: all .25s;
+}
+
+.activity-item:hover {
+    background: rgba(255, 255, 255, .07);
+    border-color: var(--line);
+    transform: translateX(4px);
+}
+
+.activity-icon {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    font-size: 14px;
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.activity-blue   { --accent: var(--sky); }
+.activity-purple { --accent: #b48cff; }
+.activity-green  { --accent: #4ade80; }
+.activity-orange { --accent: var(--orange); }
+
+.activity-details { min-width: 0; }
+.activity-details h4 { font-size: 13px; margin-bottom: 5px; }
+.activity-details p { color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.activity-details small { display: block; color: #7f9bbd; font-size: 10px; margin-top: 6px; }
+
+/* ---------- Table ---------- */
+.table-wrapper { overflow-x: auto; width: 100%; -webkit-overflow-scrolling: touch; }
+
+.dashboard-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+
+.dashboard-table th {
+    text-align: left;
+    padding: 13px 14px;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    border-bottom: 1px solid var(--line);
+}
+
+.dashboard-table td {
+    padding: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.dashboard-table tbody tr { transition: background .2s; }
+.dashboard-table tbody tr:hover td { background: rgba(255, 255, 255, .05); }
+.dashboard-table tbody tr:last-child td { border-bottom: 0; }
+
+.project-cell { display: flex; align-items: center; gap: 12px; }
+.project-name { font-weight: 700; color: var(--text); font-size: 13px; }
+.project-category { color: var(--muted); font-size: 10px; margin-top: 4px; }
+
+.project-thumbnail {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .08);
+    display: grid;
+    place-items: center;
+    color: var(--sky);
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border: 1px solid;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.status-completed { background: rgba(74, 222, 128, .14); border-color: rgba(74, 222, 128, .5); color: #c5f7d7; }
+.status-progress  { background: rgba(255, 122, 20, .14); border-color: rgba(255, 122, 20, .5); color: #ffd2ae; }
+
+.empty-state { text-align: center; padding: 35px 15px; color: var(--muted); font-size: 12px; }
+
+@keyframes pulse { 50% { opacity: .35; transform: scale(.8); } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1280px) {
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+    .stats-grid { gap: 10px; }
+    .stat-card { padding: 15px; border-radius: 18px; }
+    .stat-icon { width: 36px; height: 36px; font-size: 14px; border-radius: 11px; }
+    .stat-label { font-size: 10px; }
+    .stat-note { font-size: 10px; }
+    .panel { padding: 16px; }
+    .chart-container { height: 240px; }
+    .dashboard-grid { gap: 14px; margin-bottom: 14px; }
+    .panel-full { margin-bottom: 14px; }
+}
+
+@media (max-width: 360px) {
+    .stats-grid { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="dashboard-welcome">
+    <div>
+        <h2>Welcome back, <span>{{ request.user.username }}</span>!</h2>
+        <p>Here's what's happening with your business today.</p>
+    </div>
+    <div class="live-pill"><i></i> System online</div>
+</div>
+
+
+<!-- SUMMARY CARDS -->
+<div class="stats-grid">
+
+    <div class="stat-card glass-card accent-blue">
+        <div class="stat-top">
+            <span class="stat-label">Total Projects</span>
+            <div class="stat-icon"><i class="fa-solid fa-building"></i></div>
+        </div>
+        <div class="stat-value" data-count="{{ total_projects }}">{{ total_projects }}</div>
+        <p class="stat-note">{{ total_categories }} project categories</p>
+    </div>
+
+    <div class="stat-card glass-card accent-orange">
+        <div class="stat-top">
+            <span class="stat-label">Total Enquiries</span>
+            <div class="stat-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+        </div>
+        <div class="stat-value" data-count="{{ total_enquiries }}">{{ total_enquiries }}</div>
+        <p class="stat-note">Customer project enquiries</p>
+    </div>
+
+    <div class="stat-card glass-card accent-purple">
+        <div class="stat-top">
+            <span class="stat-label">Contact Requests</span>
+            <div class="stat-icon"><i class="fa-solid fa-address-book"></i></div>
+        </div>
+        <div class="stat-value" data-count="{{ total_contacts }}">{{ total_contacts }}</div>
+        <p class="stat-note">Total contact submissions</p>
+    </div>
+
+    <div class="stat-card glass-card accent-green">
+        <div class="stat-top">
+            <span class="stat-label">Subscriptions</span>
+            <div class="stat-icon"><i class="fa-solid fa-envelope"></i></div>
+        </div>
+        <div class="stat-value" data-count="{{ total_subscriptions }}">{{ total_subscriptions }}</div>
+        <p class="stat-note">{{ active_subscriptions }} active subscribers</p>
+    </div>
+
+</div>
+
+
+<!-- CHARTS -->
+<div class="dashboard-grid">
+
+    <div class="panel glass-card">
+        <div class="panel-header">
+            <div>
+                <h3>Business Overview</h3>
+                <p>Monthly activity for the last six months</p>
+            </div>
+        </div>
+        <div class="chart-container">
+            <canvas id="monthlyChart"></canvas>
+        </div>
+    </div>
+
+    <div class="panel glass-card">
+        <div class="panel-header">
+            <div>
+                <h3>Project Status</h3>
+                <p>Completed and ongoing projects</p>
+            </div>
+        </div>
+        <div class="status-chart-container">
+            <canvas id="projectStatusChart"></canvas>
+        </div>
+        <div class="status-summary">
+            <span><i class="status-dot" style="background:#4da3ff;box-shadow:0 0 8px #4da3ff"></i>Completed: {{ completed_projects }}</span>
+            <span><i class="status-dot" style="background:#ff7a14;box-shadow:0 0 8px #ff7a14"></i>In Progress: {{ ongoing_projects }}</span>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- RECENT PROJECTS -->
+<div class="panel panel-full glass-card">
+
+    <div class="panel-header">
+        <div>
+            <h3>Recent Projects</h3>
+            <p>Your latest added projects</p>
+        </div>
+        {# Replace "#" with {% url 'admin_projects' %} when that URL exists #}
+        <a href="#" class="panel-link">View All <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="dashboard-table">
+            <thead>
+                <tr>
+                    <th>Project</th>
+                    <th>Category</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th>Added On</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in recent_projects %}
+                <tr>
+                    <td>
+                        <div class="project-cell">
+                            {% if project.main_image %}
+                                <img src="{{ project.main_image.url }}" class="project-thumbnail" alt="{{ project.title }}">
+                            {% else %}
+                                <div class="project-thumbnail"><i class="fa-solid fa-building"></i></div>
+                            {% endif %}
+                            <div>
+                                <div class="project-name">{{ project.title }}</div>
+                                <div class="project-category">{{ project.subcategory_name|default:"Project" }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ project.category.name }}</td>
+                    <td>{{ project.city }}</td>
+                    <td>
+                        {% if project.status == 'completed' %}
+                            <span class="status-badge status-completed">Completed</span>
+                        {% else %}
+                            <span class="status-badge status-progress">In Progress</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ project.created_at|date:"d M Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5"><div class="empty-state">No projects have been added yet.</div></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+
+<!-- RECENT ACTIVITY -->
+<div class="panel panel-full glass-card">
+
+    <div class="panel-header">
+        <div>
+            <h3>Recent Activity</h3>
+            <p>Latest updates from your website</p>
+        </div>
+    </div>
+
+    <div class="activity-list">
+        {% for notification in notifications %}
+        <a href="{% url notification.url %}" class="activity-item activity-{{ notification.color }}">
+            <div class="activity-icon">
+                <i class="fa-solid {{ notification.icon }}"></i>
+            </div>
+            <div class="activity-details">
+                <h4>{{ notification.title }}</h4>
+                <p>{{ notification.description }}</p>
+                <small>{{ notification.created_at|date:"d M Y, h:i A" }}</small>
+            </div>
+        </a>
+        {% empty %}
+        <div class="empty-state">No recent activity available.</div>
+        {% endfor %}
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7"></script>
+
+{{ chart_data|json_script:"dashboard-chart-data" }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    /* ---------- Animated counters ---------- */
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    document.querySelectorAll('[data-count]').forEach(function (el) {
+        const target = parseInt(el.dataset.count, 10);
+        if (isNaN(target) || reduceMotion || target === 0) return;
+
+        const duration = 1100;
+        const start = performance.now();
+
+        (function tick(now) {
+            const p = Math.min((now - start) / duration, 1);
+            el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+            if (p < 1) requestAnimationFrame(tick);
+        })(start);
+    });
+
+    /* ---------- Charts ---------- */
+    const chartElement = document.getElementById('dashboard-chart-data');
+    if (!chartElement || typeof Chart === 'undefined') return;
+
+    const chartData = JSON.parse(chartElement.textContent);
+
+    Chart.defaults.color = '#a9bfda';
+    Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+
+    const gridColor = 'rgba(140, 195, 255, 0.12)';
+
+    function lineStyle(color) {
+        return {
+            borderColor: color,
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            tension: 0.4,
+            pointRadius: 3,
+            pointHoverRadius: 6,
+            pointBackgroundColor: color,
+            pointBorderColor: '#041d3a',
+            pointBorderWidth: 2
+        };
+    }
+
+    // MONTHLY ACTIVITY (line)
+    const monthlyCanvas = document.getElementById('monthlyChart');
+
+    if (monthlyCanvas) {
+
+        const ctx = monthlyCanvas.getContext('2d');
+        const fill = ctx.createLinearGradient(0, 0, 0, 300);
+        fill.addColorStop(0, 'rgba(77, 163, 255, 0.35)');
+        fill.addColorStop(1, 'rgba(77, 163, 255, 0)');
+
+        new Chart(monthlyCanvas, {
+            type: 'line',
+            data: {
+                labels: chartData.labels,
+                datasets: [
+                    Object.assign({ label: 'Projects', data: chartData.projects, fill: true }, lineStyle('#4da3ff'), { backgroundColor: fill }),
+                    Object.assign({ label: 'Enquiries', data: chartData.enquiries }, lineStyle('#ff7a14')),
+                    Object.assign({ label: 'Contacts', data: chartData.contacts }, lineStyle('#b48cff')),
+                    Object.assign({ label: 'Subscriptions', data: chartData.subscriptions }, lineStyle('#4ade80'))
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, boxWidth: 7, padding: 18, font: { size: 10 } }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(4, 29, 58, 0.92)',
+                        borderColor: 'rgba(255, 255, 255, 0.18)',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 12
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: gridColor }, border: { display: false } },
+                    x: { grid: { display: false }, border: { color: gridColor } }
+                }
+            }
+        });
+    }
+
+    // PROJECT STATUS (doughnut with centre percentage)
+    const statusCanvas = document.getElementById('projectStatusChart');
+
+    if (statusCanvas) {
+
+        const completed = {{ completed_projects|default:0 }};
+        const ongoing = {{ ongoing_projects|default:0 }};
+        const total = completed + ongoing;
+        const percent = total ? Math.round((completed / total) * 100) : 0;
+
+        const centerText = {
+            id: 'centerText',
+            afterDraw: function (chart) {
+                const a = chart.chartArea;
+                const x = (a.left + a.right) / 2;
+                const y = (a.top + a.bottom) / 2;
+                const c = chart.ctx;
+                c.save();
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillStyle = '#f2f6fc';
+                c.font = '800 30px Inter, sans-serif';
+                c.fillText(percent + '%', x, y - 6);
+                c.fillStyle = '#a9bfda';
+                c.font = '500 11px Inter, sans-serif';
+                c.fillText('completed', x, y + 18);
+                c.restore();
+            }
+        };
+
+        new Chart(statusCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: ['Completed', 'In Progress'],
+                datasets: [{
+                    data: [completed, ongoing],
+                    backgroundColor: ['#4da3ff', '#ff7a14'],
+                    borderColor: 'rgba(4, 29, 58, 0.9)',
+                    borderWidth: 3,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '74%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(4, 29, 58, 0.92)',
+                        borderColor: 'rgba(255, 255, 255, 0.18)',
+                        borderWidth: 1,
+                        cornerRadius: 12
+                    }
+                }
+            },
+            plugins: [centerText]
+        });
+    }
+
+});
+</script>
+
+{% endblock %}

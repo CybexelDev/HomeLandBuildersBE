@@ -1,0 +1,340 @@
+{% extends 'base.html' %}
+
+{% block title %}Projects | Homeland Builders{% endblock %}
+
+{% block page_heading %}Project Management{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ---------- Page header ---------- */
+    .page-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+    .page-head h2 { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+    .page-head p  { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+    /* ---------- Stat cards ---------- */
+    .stat-card { margin-bottom: 0; }
+    .stat-card .stat-label { font-size: 12px; color: var(--muted); letter-spacing: .6px; }
+    .stat-card .stat-value { font-size: 32px; font-weight: 800; margin-top: 10px; line-height: 1; }
+    .stat-card.success .stat-value { color: #86efac; }
+    .stat-card.warning .stat-value { color: #ffc46b; }
+    .stat-card.accent  .stat-value { color: var(--orange); }
+
+    /* ---------- Filters ---------- */
+    .filter-form {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr auto;
+        gap: 12px;
+        align-items: center;
+    }
+    .filter-form select option { background: #06284d; color: #fff; }
+
+    /* ---------- Card header ---------- */
+    .card-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 16px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    /* ---------- Status badges ---------- */
+    .badge-success { border-color: rgba(74, 222, 128, .5); background: rgba(74, 222, 128, .14); color: #c5f7d7; }
+    .badge-warning { border-color: rgba(255, 196, 77, .5); background: rgba(255, 196, 77, .14); color: #ffe6b0; }
+
+    /* ---------- Row actions ---------- */
+    .row-actions { display: flex; align-items: center; gap: 8px; }
+    .row-actions form { margin: 0; }
+
+    .icon-btn {
+        width: 38px;
+        height: 38px;
+        display: inline-grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .07);
+        color: var(--text);
+        font-size: 14px;
+        transition: all .2s ease;
+    }
+    .icon-btn:hover { transform: translateY(-2px); }
+    .icon-btn.view:hover   { background: rgba(77, 163, 255, .25); border-color: var(--sky); color: #cfe5ff; }
+    .icon-btn.edit:hover   { background: rgba(255, 122, 20, .25); border-color: var(--orange); color: #ffd2ae; }
+    .icon-btn.delete:hover { background: rgba(255, 107, 107, .28); border-color: #ff6b6b; color: #ffc9c9; }
+
+    .project-title { font-weight: 600; color: #fff; }
+    .empty-row { text-align: center; padding: 40px 14px !important; color: var(--muted); }
+
+    /* ---------- Pagination ---------- */
+    .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+    }
+    .pagination .page-info { font-size: 13px; color: var(--muted); }
+    .pagination .page-links { display: flex; gap: 10px; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+        .filter-form { grid-template-columns: 1fr 1fr; }
+        .filter-form input[name="search"] { grid-column: 1 / -1; }
+        .filter-form .btn { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 600px) {
+        .page-head .btn { width: 100%; }
+        .filter-form { grid-template-columns: 1fr; }
+        .stat-card .stat-value { font-size: 26px; }
+        .pagination { justify-content: center; }
+        .pagination .page-info { width: 100%; text-align: center; }
+
+        /* Table turns into stacked cards on phones */
+        .projects-table { min-width: 0 !important; }
+        .projects-table thead { display: none; }
+        .projects-table,
+        .projects-table tbody,
+        .projects-table tr,
+        .projects-table td { display: block; width: 100%; }
+
+        .projects-table tr {
+            margin-bottom: 14px;
+            padding: 8px 14px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .05);
+        }
+        .projects-table td {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 0;
+            text-align: right;
+            border-bottom: 1px solid rgba(255, 255, 255, .07);
+        }
+        .projects-table td:last-child { border-bottom: 0; }
+        .projects-table td::before {
+            content: attr(data-label);
+            flex-shrink: 0;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--muted);
+            text-align: left;
+        }
+        .projects-table tr:hover td { background: transparent; }
+        .projects-table td.empty-row { display: block; text-align: center; }
+        .projects-table td.empty-row::before { content: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Page header -->
+<div class="page-head">
+    <div>
+        <h2>Projects</h2>
+        <p>Manage all your construction projects.</p>
+    </div>
+
+    <a href="{% url 'project_create' %}" class="btn">
+        <i class="fa-solid fa-plus"></i>
+        Add Project
+    </a>
+</div>
+
+<!-- Statistics -->
+<div class="stats-grid">
+
+    <div class="glass-card stat-card">
+        <p class="stat-label">TOTAL PROJECTS</p>
+        <h3 class="stat-value">{{ total_projects }}</h3>
+    </div>
+
+    <div class="glass-card stat-card success">
+        <p class="stat-label">COMPLETED</p>
+        <h3 class="stat-value">{{ completed_projects }}</h3>
+    </div>
+
+    <div class="glass-card stat-card warning">
+        <p class="stat-label">IN PROGRESS</p>
+        <h3 class="stat-value">{{ inprogress_projects }}</h3>
+    </div>
+
+    <div class="glass-card stat-card accent">
+        <p class="stat-label">CATEGORIES</p>
+        <h3 class="stat-value">{{ total_categories }}</h3>
+    </div>
+
+</div>
+
+<!-- Filters -->
+<div class="glass-card">
+
+    <form method="GET" class="filter-form">
+
+        <input type="text"
+               name="search"
+               value="{{ search }}"
+               placeholder="Search projects...">
+
+        <select name="status">
+            <option value="">All Statuses</option>
+            <option value="inprogress" {% if selected_status == 'inprogress' %}selected{% endif %}>In Progress</option>
+            <option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Completed</option>
+        </select>
+
+        <select name="category">
+            <option value="">All Categories</option>
+            {% for category in categories %}
+                <option value="{{ category.pk }}"
+                    {% if selected_category == category.pk|stringformat:"s" %}selected{% endif %}>
+                    {{ category.name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            Search
+        </button>
+
+    </form>
+
+</div>
+
+<!-- Projects table -->
+<div class="glass-card">
+
+    <div class="card-title">
+        <span>Project Listing</span>
+        <span class="badge">{{ page_obj.paginator.count }} total</span>
+    </div>
+
+    <div class="table-wrap">
+
+        <table class="projects-table">
+
+            <thead>
+                <tr>
+                    <th>Project</th>
+                    <th>Category</th>
+                    <th>City</th>
+                    <th>Status</th>
+                    <th>Completion Year</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for project in page_obj %}
+
+                    <tr>
+
+                        <td data-label="Project">
+                            <span class="project-title">{{ project.title }}</span>
+                        </td>
+
+                        <td data-label="Category">{{ project.category.name }}</td>
+
+                        <td data-label="City">{{ project.city }}</td>
+
+                        <td data-label="Status">
+                            {% if project.status == 'completed' %}
+                                <span class="badge badge-success">Completed</span>
+                            {% else %}
+                                <span class="badge badge-warning">In Progress</span>
+                            {% endif %}
+                        </td>
+
+                        <td data-label="Year">{{ project.year_of_completion|default:"-" }}</td>
+
+                        <td data-label="Actions">
+                            <div class="row-actions">
+
+                                <a href="{% url 'project_detail' project.id %}"
+                                   class="icon-btn view" title="View" aria-label="View project">
+                                    <i class="fa-solid fa-eye"></i>
+                                </a>
+
+                                <a href="{% url 'project_edit' project.id %}"
+                                   class="icon-btn edit" title="Edit" aria-label="Edit project">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+
+                                <form method="POST"
+                                      action="{% url 'project_delete' project.id %}"
+                                      onsubmit="return confirm('Are you sure you want to delete this project and all its related records?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="icon-btn delete" title="Delete" aria-label="Delete project">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="6" class="empty-row">No projects found.</td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination">
+
+        <span class="page-info">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+
+        <div class="page-links">
+
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&status={{ selected_status|urlencode }}&category={{ selected_category|urlencode }}"
+                   class="btn btn-ghost">
+                    <i class="fa-solid fa-chevron-left"></i> Previous
+                </a>
+            {% endif %}
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&status={{ selected_status|urlencode }}&category={{ selected_category|urlencode }}"
+                   class="btn btn-ghost">
+                    Next <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

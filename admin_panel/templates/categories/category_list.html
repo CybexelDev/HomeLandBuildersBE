@@ -1,0 +1,127 @@
+
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Project Categories{% endblock %}
+
+{% block header %}Project Categories{% endblock %}
+
+{% block content %}
+
+<div class="max-w-5xl mx-auto">
+
+    <h1 class="text-2xl font-bold mb-2">
+        Project Categories
+    </h1>
+
+    <p class="text-sm text-slate-500 mb-7">
+        Manage your project categories.
+    </p>
+
+    <!-- Add category -->
+    <div class="bg-white p-6 rounded-xl shadow-sm mb-7">
+
+        <h2 class="font-semibold mb-5">
+            Add New Category
+        </h2>
+
+        <form method="POST"
+              class="flex flex-col sm:flex-row gap-3">
+
+            {% csrf_token %}
+
+            <div class="flex-1">
+                {{ form.name }}
+
+                {% for error in form.name.errors %}
+                    <p class="text-red-600 text-xs mt-2">
+                        {{ error }}
+                    </p>
+                {% endfor %}
+            </div>
+
+            <button type="submit"
+                    class="bg-indigo-600 text-white px-6 py-3 rounded-lg">
+                Add Category
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- Category list -->
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+
+        <table class="w-full text-sm">
+
+            <thead class="bg-slate-50">
+                <tr>
+                    <th class="text-left p-4">Category</th>
+                    <th class="text-left p-4">Projects</th>
+                    <th class="text-left p-4">Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for category in categories %}
+
+                    <tr class="border-t">
+
+                        <td class="p-4 font-medium">
+                            {{ category.name }}
+                        </td>
+
+                        <td class="p-4">
+                            {{ category.project_count }}
+                        </td>
+
+                        <td class="p-4">
+
+                            {% if category.project_count == 0 %}
+
+                                <form method="POST"
+                                      action="{% url 'project_category_delete' category.pk %}"
+                                      onsubmit="return confirm('Delete this category?')">
+
+                                    {% csrf_token %}
+
+                                    <button type="submit"
+                                            class="text-red-600">
+                                        <i class="fas fa-trash"></i>
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                <span class="text-slate-400">
+                                    In Use
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="3"
+                            class="text-center p-8 text-slate-500">
+                            No categories created.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
