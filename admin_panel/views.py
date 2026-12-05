@@ -596,6 +596,208 @@ def project_category_delete(request, category_id):
 
     return redirect('project_categories')
 
+from django.contrib import messages
+from django.contrib.auth.decorators import user_passes_test
+from django.db.models import Count
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.http import require_POST
+
+from .models import (
+    ProjectCategory,
+    ContactProjectType,
+)
+
+from .forms import (
+    ProjectCategoryForm,
+    ContactProjectTypeForm,
+)
+
+
+@user_passes_test(
+    is_superuser,
+    login_url='superuser_login'
+)
+def project_taxonomies(request):
+
+    active_modal = None
+
+    category_form = ProjectCategoryForm()
+    project_type_form = ContactProjectTypeForm()
+
+    edit_category_form = ProjectCategoryForm()
+    edit_project_type_form = ContactProjectTypeForm()
+
+    if request.method == 'POST':
+
+        action = request.POST.get('action')
+
+        # CREATE CATEGORY
+        if action == 'create_category':
+
+            category_form = ProjectCategoryForm(request.POST)
+
+            if category_form.is_valid():
+
+                category_form.save()
+
+                messages.success(
+                    request,
+                    'Project category created successfully.'
+                )
+
+                return redirect('project_taxonomies')
+
+            active_modal = 'create-category'
+
+        # EDIT CATEGORY
+        elif action == 'edit_category':
+
+            category = get_object_or_404(
+                ProjectCategory,
+                pk=request.POST.get('object_id')
+            )
+
+            edit_category_form = ProjectCategoryForm(
+                request.POST,
+                instance=category
+            )
+
+            if edit_category_form.is_valid():
+
+                edit_category_form.save()
+
+                messages.success(
+                    request,
+                    'Project category updated successfully.'
+                )
+
+                return redirect('project_taxonomies')
+
+            active_modal = 'edit-category'
+
+        # DELETE CATEGORY
+        elif action == 'delete_category':
+
+            category = get_object_or_404(
+                ProjectCategory,
+                pk=request.POST.get('object_id')
+            )
+
+            if category.projects.exists():
+
+                messages.error(
+                    request,
+                    'This category is assigned to projects and cannot be deleted.'
+                )
+
+            else:
+
+                category.delete()
+
+                messages.success(
+                    request,
+                    'Project category deleted successfully.'
+                )
+
+            return redirect('project_taxonomies')
+
+        # CREATE PROJECT TYPE
+        elif action == 'create_project_type':
+
+            project_type_form = ContactProjectTypeForm(
+                request.POST
+            )
+
+            if project_type_form.is_valid():
+
+                project_type_form.save()
+
+                messages.success(
+                    request,
+                    'Project type created successfully.'
+                )
+
+                return redirect('project_taxonomies')
+
+            active_modal = 'create-project-type'
+
+        # EDIT PROJECT TYPE
+        elif action == 'edit_project_type':
+
+            project_type = get_object_or_404(
+                ContactProjectType,
+                pk=request.POST.get('object_id')
+            )
+
+            edit_project_type_form = ContactProjectTypeForm(
+                request.POST,
+                instance=project_type
+            )
+
+            if edit_project_type_form.is_valid():
+
+                edit_project_type_form.save()
+
+                messages.success(
+                    request,
+                    'Project type updated successfully.'
+                )
+
+                return redirect('project_taxonomies')
+
+            active_modal = 'edit-project-type'
+
+        # DELETE PROJECT TYPE
+        elif action == 'delete_project_type':
+
+            project_type = get_object_or_404(
+                ContactProjectType,
+                pk=request.POST.get('object_id')
+            )
+
+            if project_type.contacts.exists():
+
+                messages.error(
+                    request,
+                    'This project type is assigned to contacts and cannot be deleted.'
+                )
+
+            else:
+
+                project_type.delete()
+
+                messages.success(
+                    request,
+                    'Project type deleted successfully.'
+                )
+
+            return redirect('project_taxonomies')
+
+    categories = ProjectCategory.objects.annotate(
+        project_count=Count('projects')
+    )
+
+    project_types = ContactProjectType.objects.annotate(
+        contact_count=Count('contacts')
+    )
+
+    return render(
+        request,
+        'categories/category_list.html',
+        {
+            'categories': categories,
+            'project_types': project_types,
+
+            'category_form': category_form,
+            'project_type_form': project_type_form,
+
+            'edit_category_form': edit_category_form,
+            'edit_project_type_form': edit_project_type_form,
+
+            'active_modal': active_modal,
+        }
+    )
+
 
 from itertools import zip_longest
 
@@ -888,4 +1090,70 @@ def admin_subscriptions(request):
         request,
         'admin_panel/subscriptions.html',
         context
+    )
+
+from django.contrib.auth.decorators import user_passes_test
+from django.core.paginator import Paginator
+from django.shortcuts import render
+
+from .models import Enquiry
+
+
+@user_passes_test(
+    is_superuser,
+    login_url='superuser_login'
+)
+def enquiry_list(request):
+
+    enquiries = Enquiry.objects.select_related(
+        'project_type'
+    ).order_by('-created_at')
+
+    paginator = Paginator(enquiries, 10)
+
+    page_number = request.GET.get('page')
+
+    page_obj = paginator.get_page(page_number)
+
+    return render(
+        request,
+        'contacts/enquiry_list.html',
+        {
+            'enquiries': page_obj,
+            'page_obj': page_obj,
+            'total_enquiries': paginator.count,
+        }
+    )
+
+from django.contrib.auth.decorators import user_passes_test
+from django.core.paginator import Paginator
+from django.shortcuts import render
+
+from .models import Contact
+
+
+@user_passes_test(
+    is_superuser,
+    login_url='superuser_login'
+)
+def contact_list(request):
+
+    contacts = Contact.objects.select_related(
+        'project_type'
+    ).order_by('-created_at')
+
+    paginator = Paginator(contacts, 10)
+
+    page_number = request.GET.get('page')
+
+    page_obj = paginator.get_page(page_number)
+
+    return render(
+        request,
+        'contacts/contact_list.html',
+        {
+            'contacts': page_obj,
+            'page_obj': page_obj,
+            'total_contacts': paginator.count,
+        }
     )

@@ -534,14 +534,20 @@ a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
                     <span>Projects</span>
                 </a>
 
-                <a href="#"
-                   class="nav-link {% if request.resolver_match.url_name == 'admin_enquiries' %}active{% endif %}">
+                <a href="{% url 'project_taxonomies' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'project_taxonomies' %}active{% endif %}">
+                    <i class="fas fa-layer-group"></i>
+                    <span>Category  </span>
+                </a>
+
+                <a href="{% url 'enquiry_list' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'enquiry_list' %}active{% endif %}">
                     <i class="fa-solid fa-clipboard-list"></i>
                     <span>Enquiries</span>
                 </a>
 
-                <a href="#"
-                   class="nav-link {% if request.resolver_match.url_name == 'admin_contacts' %}active{% endif %}">
+                <a href="{% url 'contact_list' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'contact_list' %}active{% endif %}">
                     <i class="fa-solid fa-address-book"></i>
                     <span>Contacts</span>
                 </a>

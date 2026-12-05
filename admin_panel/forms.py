@@ -169,3 +169,89 @@ ProjectFeatureItemFormSet = inlineformset_factory(
     ProjectFeatures, ProjectFeatureItem,
     form=ProjectFeatureItemForm, extra=0, can_delete=True,
 )
+
+
+
+from django import forms
+
+from .models import (
+    ProjectCategory,
+    ContactProjectType,
+)
+
+
+class ProjectCategoryForm(forms.ModelForm):
+
+    class Meta:
+
+        model = ProjectCategory
+
+        fields = ['name']
+
+        widgets = {
+            'name': forms.TextInput(attrs={
+                'class': 'w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none',
+                'placeholder': 'Enter category name',
+            }),
+        }
+
+
+class ContactProjectTypeForm(forms.ModelForm):
+
+    class Meta:
+
+        model = ContactProjectType
+
+        fields = ['name']
+
+        widgets = {
+            'name': forms.TextInput(attrs={
+                'class': 'w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none',
+                'placeholder': 'Enter project type',
+            }),
+        }
+
+from django import forms
+
+from .models import Enquiry, ContactProjectType
+
+
+class EnquiryForm(forms.ModelForm):
+
+    class Meta:
+
+        model = Enquiry
+
+        fields = [
+            'full_name',
+            'email',
+            'project_type',
+        ]
+
+        widgets = {
+
+            'full_name': forms.TextInput(attrs={
+                'class': 'w-full px-4 py-3 border border-slate-200 rounded-lg',
+                'placeholder': 'Enter full name',
+            }),
+
+            'email': forms.EmailInput(attrs={
+                'class': 'w-full px-4 py-3 border border-slate-200 rounded-lg',
+                'placeholder': 'Enter email address',
+            }),
+
+            'project_type': forms.Select(attrs={
+                'class': 'w-full px-4 py-3 border border-slate-200 rounded-lg',
+            }),
+
+        }
+
+    def __init__(self, *args, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.fields['project_type'].queryset = (
+            ContactProjectType.objects.order_by('name')
+        )
+
+        self.fields['project_type'].empty_label = 'Select Project Type'
