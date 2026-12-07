@@ -37,10 +37,15 @@ ALLOWED_HOSTS = [
     ".onrender.com",
 ]
 
-CSRF_TRUSTED_ORIGINS = [
-    "https://*.onrender.com",
+CORS_ALLOWED_ORIGINS = [
+    "https://homelandbuildersfe.onrender.com",
+    "http://localhost:3000",
+    "http://localhost:5173",
 ]
 
+CSRF_TRUSTED_ORIGINS = [
+    "https://homelandbuildersfe.onrender.com",
+]
 
 # SECURITY WARNING: don't run with debug turned on in production!
 
@@ -62,9 +67,11 @@ INSTALLED_APPS = [
     'cloudinary_storage',
     'api',
     'admin_panel',
+    'corsheaders',
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     "whitenoise.middleware.WhiteNoiseMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',
