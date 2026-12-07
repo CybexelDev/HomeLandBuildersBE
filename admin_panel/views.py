@@ -1,50 +1,21 @@
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
-from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import user_passes_test
 import json
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q, Count
-from django.shortcuts import (
-    render,
-    redirect,
-    get_object_or_404,
-)
-from django.views.decorators.http import require_POST
-from .models import (
-    Project,
-    ProjectCategory,
-    StructuralNarrativeFeature,
-    StructuralImageFeature,
-    ProjectFeatures,
-)
-from .forms import (
-    ProjectForm,
-    ProjectCategoryForm,
-    ProjectFeaturesForm,
-    NarrativeFormSet,
-    StructuralImageFormSet,
-    ProjectImageFormSet,
-    ProjectFeatureItemFormSet,
-)
-import json
-from datetime import date
-
+from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
-from django.core.paginator import Paginator
-from django.db.models import Count
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.http import require_POST
+from .models import *
+from .forms import *
+from datetime import date
 from django.db.models.functions import TruncMonth
 from django.shortcuts import render
 from django.utils import timezone
-
-from .models import (
-    Project,
-    ProjectCategory,
-    Enquiry,
-    Contact,
-    EmailSubscription,
-)
+from itertools import zip_longest
 
 
 def superuser_login(request):
@@ -218,10 +189,6 @@ def admin_dashboard(request):
     # RECENT ACTIVITY / NOTIFICATIONS
     # -----------------------------
 
-        # -----------------------------
-    # RECENT ACTIVITY / NOTIFICATIONS
-    # -----------------------------
-
     notifications = []
 
     for enquiry in Enquiry.objects.select_related(
@@ -291,74 +258,6 @@ def admin_dashboard(request):
 
     notifications = notifications[:10]
 
-    # notifications = []
-
-    # for enquiry in Enquiry.objects.select_related(
-    #     'project_type'
-    # ).order_by('-created_at')[:5]:
-
-    #     notifications.append({
-    #         'type': 'Enquiry',
-    #         'title': 'New enquiry received',
-    #         'description': (
-    #             f'{enquiry.full_name} submitted an enquiry '
-    #             f'for {enquiry.project_type.name}.'
-    #         ),
-    #         'created_at': enquiry.created_at,
-    #         'icon': 'fa-clipboard-list',
-    #         'color': 'blue',
-    #         'url': 'admin_enquiries',
-    #     })
-
-    # for contact in Contact.objects.select_related(
-    #     'project_type'
-    # ).order_by('-created_at')[:5]:
-
-    #     notifications.append({
-    #         'type': 'Contact',
-    #         'title': 'New contact request',
-    #         'description': (
-    #             f'{contact.full_name} submitted a contact request.'
-    #         ),
-    #         'created_at': contact.created_at,
-    #         'icon': 'fa-address-book',
-    #         'color': 'purple',
-    #         'url': 'admin_contacts',
-    #     })
-
-    # for subscription in EmailSubscription.objects.order_by(
-    #     '-created_at'
-    # )[:5]:
-
-    #     notifications.append({
-    #         'type': 'Subscription',
-    #         'title': 'New email subscription',
-    #         'description': f'{subscription.email} subscribed.',
-    #         'created_at': subscription.created_at,
-    #         'icon': 'fa-envelope',
-    #         'color': 'green',
-    #         'url': 'admin_subscriptions',
-    #     })
-
-    # for project in Project.objects.order_by('-created_at')[:5]:
-
-    #     notifications.append({
-    #         'type': 'Project',
-    #         'title': 'New project added',
-    #         'description': f'{project.title} was added.',
-    #         'created_at': project.created_at,
-    #         'icon': 'fa-building',
-    #         'color': 'orange',
-    #         'url': 'project_list',
-    #     })
-
-    # notifications.sort(
-    #     key=lambda item: item['created_at'],
-    #     reverse=True
-    # )
-
-    # notifications = notifications[:10]
-
     # -----------------------------
     # MONTHLY GRAPH DATA
     # -----------------------------
@@ -416,7 +315,8 @@ def admin_dashboard(request):
         'recent_projects': recent_projects,
         'notifications': notifications,
 
-        'chart_data': json.dumps(chart_data),
+        # 'chart_data': json.dumps(chart_data),
+        'chart_data': chart_data, 
     }
 
     return render(
@@ -595,22 +495,6 @@ def project_category_delete(request, category_id):
         )
 
     return redirect('project_categories')
-
-from django.contrib import messages
-from django.contrib.auth.decorators import user_passes_test
-from django.db.models import Count
-from django.shortcuts import render, redirect, get_object_or_404
-from django.views.decorators.http import require_POST
-
-from .models import (
-    ProjectCategory,
-    ContactProjectType,
-)
-
-from .forms import (
-    ProjectCategoryForm,
-    ContactProjectTypeForm,
-)
 
 
 @user_passes_test(
@@ -797,30 +681,6 @@ def project_taxonomies(request):
             'active_modal': active_modal,
         }
     )
-
-
-from itertools import zip_longest
-
-from django.contrib import messages
-from django.contrib.auth.decorators import user_passes_test
-from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
-
-from .forms import (
-    ProjectForm,
-    ProjectFeaturesForm,
-    NarrativeFormSet,
-    StructuralImageFormSet,
-    ProjectImageFormSet,
-    ProjectFeatureItemFormSet,
-)
-from .models import (
-    Project,
-    ProjectFeatures,
-    StructuralNarrativeFeature,
-    StructuralImageFeature,
-)
 
 
 def is_superuser(user):
@@ -1073,31 +933,57 @@ def project_delete(request, project_id):
     messages.success(request, 'Project deleted successfully.')
     return redirect('project_list')
 
-from .models import EmailSubscription
-from django.contrib.auth.decorators import user_passes_test
-
 
 @user_passes_test(is_superuser, login_url='superuser_login')
 def admin_subscriptions(request):
 
-    subscriptions = EmailSubscription.objects.all()
+    queryset = EmailSubscription.objects.order_by('-created_at')
+
+    paginator = Paginator(queryset, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))   
 
     context = {
-        'subscriptions': subscriptions,
+        'subscriptions': page_obj,
+        'page_obj': page_obj,
+        'total_subscriptions': paginator.count,
+        'active_subscriptions': EmailSubscription.objects.filter(is_active=True).count(),
+        'inactive_subscriptions': EmailSubscription.objects.filter(is_active=False).count(),
     }
+
+    return render(request, 'contacts/subscriptions.html', context)
+
+
+@user_passes_test(
+    is_superuser,
+    login_url='superuser_login'
+)
+def subscription_delete(request, pk):
+
+    subscription = get_object_or_404(
+        EmailSubscription,
+        pk=pk
+    )
+
+    if request.method == 'POST':
+
+        email = subscription.email
+
+        subscription.delete()
+
+        messages.success(
+            request,
+            f'Subscription {email} deleted successfully.'
+        )
+
+        return redirect('admin_subscriptions')
 
     return render(
         request,
-        'admin_panel/subscriptions.html',
-        context
+        'contacts/subscriptions.html',
+        {
+            'subscription': subscription,
+        }
     )
-
-from django.contrib.auth.decorators import user_passes_test
-from django.core.paginator import Paginator
-from django.shortcuts import render
-
-from .models import Enquiry
-
 
 @user_passes_test(
     is_superuser,
@@ -1125,12 +1011,37 @@ def enquiry_list(request):
         }
     )
 
-from django.contrib.auth.decorators import user_passes_test
-from django.core.paginator import Paginator
-from django.shortcuts import render
+@user_passes_test(
+    is_superuser,
+    login_url='superuser_login'
+)
+def enquiry_delete(request, pk):
 
-from .models import Contact
+    enquiry = get_object_or_404(
+        Enquiry,
+        pk=pk
+    )
 
+    if request.method == 'POST':
+
+        enquiry_name = enquiry.full_name
+
+        enquiry.delete()
+
+        messages.success(
+            request,
+            f'Enquiry from {enquiry_name} deleted successfully.'
+        )
+
+        return redirect('enquiry_list')
+
+    return render(
+        request,
+        'contacts/enquiry_list.html',
+        {
+            'enquiry': enquiry,
+        }
+    )
 
 @user_passes_test(
     is_superuser,
@@ -1155,5 +1066,37 @@ def contact_list(request):
             'contacts': page_obj,
             'page_obj': page_obj,
             'total_contacts': paginator.count,
+        }
+    )
+
+@user_passes_test(
+    is_superuser,
+    login_url='superuser_login'
+)
+def contact_delete(request, pk):
+
+    contact = get_object_or_404(
+        Contact,
+        pk=pk
+    )
+
+    if request.method == 'POST':
+
+        contact_name = contact.full_name
+
+        contact.delete()
+
+        messages.success(
+            request,
+            f'Contact from {contact_name} deleted successfully.'
+        )
+
+        return redirect('contact_list')
+
+    return render(
+        request,
+        'contacts/contact_list.html',
+        {
+            'contact': contact,
         }
     )

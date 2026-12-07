@@ -54,6 +54,8 @@ class ProjectForm(ExistingFileMixin, forms.ModelForm):
             'land_area',
             'build_area',
             'status',
+            'featured',
+            'selected_project',
             'structural_system',
             'city',
             'year_of_completion',
@@ -71,7 +73,7 @@ class ProjectForm(ExistingFileMixin, forms.ModelForm):
 
         self.fields['category'].queryset = ProjectCategory.objects.all()
 
-        self.fields['main_image'].required = False
+        self.fields['main_image'].required = True
         self.fields['subcategory_name'].required = False
         self.fields['year_of_completion'].required = False
         self.fields['gallery_title'].required = False

@@ -4,7 +4,9 @@ from rest_framework.response import Response
 from rest_framework import status
 from admin_panel.models import *
 from .serializers import *
-
+from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
+from .serializers import SelectedProjectSerializer
 
 @api_view(['POST'])
 def create_enquiry_api(request):
@@ -129,3 +131,40 @@ def create_email_subscription_api(request):
         'errors': serializer.errors
 
     }, status=status.HTTP_400_BAD_REQUEST)
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import AllowAny
+
+from admin_panel.models import Project
+from .serializers import SelectedProjectSerializer
+class SelectedProjectsAPIView(APIView):
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+
+        selected_projects = Project.objects.filter(
+            selected_project=True
+        ).select_related(
+            'category'
+        ).order_by(
+            '-created_at'
+        )
+
+        serializer = SelectedProjectSerializer(
+            selected_projects,
+            many=True,
+            context={'request': request}
+        )
+
+        return Response(
+            {
+                'status': True,
+                'message': 'Selected projects retrieved successfully.',
+                'count': selected_projects.count(),
+                'data': serializer.data
+            },
+            status=status.HTTP_200_OK
+        )

@@ -420,7 +420,7 @@
             <p>Your latest added projects</p>
         </div>
         {# Replace "#" with {% url 'admin_projects' %} when that URL exists #}
-        <a href="#" class="panel-link">View All <i class="fa-solid fa-arrow-right"></i></a>
+        <a href="{% url 'project_list' %}" class="panel-link">View All <i class="fa-solid fa-arrow-right"></i></a>
     </div>
 
     <div class="table-wrapper">

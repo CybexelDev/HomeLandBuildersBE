@@ -95,9 +95,10 @@
     }
 
     /* ---------- Form fields ---------- */
-    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
     .form-grid .wide { grid-column: 1 / -1; }
 
+    .field { min-width: 0; }
     .field label {
         display: block; margin-bottom: 8px;
         font-size: 11px; font-weight: 700; letter-spacing: 1px;
@@ -137,6 +138,75 @@
     }
     .preview-img.main { width: 220px; }
     .preview-img.sm   { width: 160px; }
+
+    /* ---------- Basic information: toggles (Featured / Selected) ---------- */
+    .toggle-row {
+        grid-column: 1 / -1;
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px;
+    }
+    .toggle-item { min-width: 0; }
+
+    .toggle-card {
+        display: flex; align-items: center; gap: 16px;
+        min-height: 72px; padding: 14px 18px; margin: 0;
+        border: 1px solid var(--line); border-radius: 16px;
+        background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+        cursor: pointer; transition: all .25s ease;
+        text-transform: none; letter-spacing: 0;
+    }
+    .toggle-card:hover { border-color: rgba(255,122,20,.45); background: rgba(255,255,255,.08); }
+    .toggle-card:has(input:checked) {
+        border-color: rgba(255,122,20,.6);
+        background: linear-gradient(135deg, rgba(255,122,20,.22), rgba(255,122,20,.06));
+        box-shadow: 0 0 22px rgba(255,122,20,.2);
+    }
+    .toggle-card:has(input:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+    .toggle-icon {
+        width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center;
+        border-radius: 12px; font-size: 15px; color: var(--orange);
+        background: rgba(255,122,20,.14); border: 1px solid rgba(255,122,20,.4);
+    }
+    .toggle-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toggle-text strong { font-size: 14px; font-weight: 700; color: var(--text); }
+    .toggle-text small { font-size: 12px; font-weight: 500; color: var(--muted); line-height: 1.4; }
+
+    /* custom switch (overrides the global checkbox size) */
+    .content-wrapper .toggle-card input[type=checkbox] {
+        -webkit-appearance: none; appearance: none;
+        position: relative; flex-shrink: 0; margin: 0; padding: 0;
+        width: 46px; height: 26px; min-height: 0;
+        border-radius: 99px; border: 1px solid var(--line);
+        background: rgba(255,255,255,.14); box-shadow: none;
+        cursor: pointer; transition: all .25s ease;
+    }
+    .content-wrapper .toggle-card input[type=checkbox]::after {
+        content: ""; position: absolute; top: 2px; left: 2px;
+        width: 20px; height: 20px; border-radius: 50%;
+        background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35);
+        transition: transform .25s ease;
+    }
+    .content-wrapper .toggle-card input[type=checkbox]:checked {
+        background: linear-gradient(135deg, #ff8f38, var(--orange));
+        border-color: transparent;
+    }
+    .content-wrapper .toggle-card input[type=checkbox]:checked::after { transform: translateX(20px); }
+
+    /* ---------- Basic information: main image ---------- */
+    .image-field-box {
+        display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+        padding: 16px; border: 1px dashed rgba(255,255,255,.25); border-radius: 16px;
+        background: rgba(255,255,255,.03);
+    }
+    .image-field-box .image-input { flex: 1 1 260px; min-width: 0; }
+    .image-field-box .image-input input[type=file] { width: 100%; }
+    .image-current { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+    .image-current span {
+        font-size: 10px; font-weight: 700; letter-spacing: 1px;
+        text-transform: uppercase; color: var(--muted);
+    }
+    .image-current .preview-img { margin-top: 0; width: 160px; height: 110px; object-fit: cover; }
 
     /* ---------- Dynamic cards (formsets) ---------- */
     .formset-list { counter-reset: card; }
@@ -230,6 +300,7 @@
     /* ---------- Responsive ---------- */
     @media (max-width: 768px) {
         .form-grid { grid-template-columns: 1fr; }
+        .toggle-row { grid-template-columns: 1fr; gap: 14px; }
         .step-text { display: none; }
         .step-btn { justify-content: center; padding: 8px; }
     }
@@ -238,6 +309,12 @@
         .dynamic-card { padding: 16px 14px 16px 18px; }
         .panel-title .btn { width: 100%; }
         .preview-img.main { width: 100%; }
+
+        .toggle-card { padding: 12px 14px; gap: 12px; }
+        .toggle-icon { width: 36px; height: 36px; }
+        .image-field-box { padding: 12px; }
+        .image-current { width: 100%; }
+        .image-current .preview-img { width: 100%; height: 180px; }
 
         .actions-row { flex-direction: column-reverse; align-items: stretch; }
         .actions-right { flex-direction: column-reverse; align-items: stretch; }
@@ -310,23 +387,80 @@
             </div>
 
             <div class="form-grid">
-                {% for field in project_form %}
-                    <div class="field {% if field.name == 'description' %}wide{% endif %}"
-                         {% if field.field.required %}data-required{% endif %}>
-                        <label for="{{ field.id_for_label }}">
-                            {{ field.label }}{% if field.field.required %}<span class="req">*</span>{% endif %}
-                        </label>
-                        {{ field }}
-                        {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
-                        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                    </div>
-                {% endfor %}
-            </div>
 
-            {% if project.main_image %}
-                <p style="margin-top:20px;font-size:12px;color:var(--muted)">CURRENT MAIN IMAGE</p>
-                <img src="{{ project.main_image.url }}" class="preview-img main" alt="Current main image">
-            {% endif %}
+                {# 1. All normal fields (toggles and main image are rendered separately) #}
+                {% for field in project_form %}
+                    {% if field.name != 'main_image' and field.field.widget.input_type != 'checkbox' %}
+                        <div class="field {% if field.name == 'title' or field.name == 'description' or field.name == 'gallery_title' %}wide{% endif %}"
+                             {% if field.field.required %}data-required{% endif %}>
+                            <label for="{{ field.id_for_label }}">
+                                {{ field.label }}{% if field.field.required %}<span class="req">*</span>{% endif %}
+                            </label>
+                            {{ field }}
+                            {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+                            {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+
+                {# 2. Featured / Selected project toggles, always side by side and aligned #}
+                <div class="toggle-row">
+                    {% for field in project_form %}
+                        {% if field.field.widget.input_type == 'checkbox' %}
+                            <div class="toggle-item">
+                                <label class="toggle-card" for="{{ field.id_for_label }}">
+                                    <span class="toggle-icon">
+                                        {% if field.name == 'featured' %}
+                                            <i class="fa-solid fa-star"></i>
+                                        {% else %}
+                                            <i class="fa-solid fa-bookmark"></i>
+                                        {% endif %}
+                                    </span>
+                                    <span class="toggle-text">
+                                        <strong>{{ field.label }}</strong>
+                                        <small>
+                                            {% if field.help_text %}{{ field.help_text }}
+                                            {% elif field.name == 'featured' %}Highlight this project on the website
+                                            {% else %}Show this project in the selected works{% endif %}
+                                        </small>
+                                    </span>
+                                    {{ field }}
+                                </label>
+                                {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                {# 3. Main image (required) #}
+                {% with field=project_form.main_image %}
+                <div class="field wide" {% if field.field.required %}data-required{% endif %}>
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}{% if field.field.required %}<span class="req">*</span>{% endif %}
+                    </label>
+
+                    <div class="image-field-box">
+                        <div class="image-input">
+                            {{ field }}
+                            <span class="helptext">
+                                {% if project.main_image %}Choose a file only if you want to replace the current image.
+                                {% else %}Upload the main project image (JPG, PNG or WebP).{% endif %}
+                            </span>
+                        </div>
+
+                        {% if project.main_image %}
+                            <div class="image-current">
+                                <span>Current main image</span>
+                                <img src="{{ project.main_image.url }}" class="preview-img main" alt="Current main image">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+
+            </div>
 
         </div>
     </section>

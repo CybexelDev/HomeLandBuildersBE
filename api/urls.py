@@ -1,3 +1,4 @@
+
 from django.urls import path
 from . import views
 
@@ -28,5 +29,9 @@ urlpatterns = [
         views.create_email_subscription_api,
         name='create_email_subscription_api'
     ),
-
+    path(
+        'selected-projects/',
+        views.SelectedProjectsAPIView.as_view(),
+        name='selected-projects-api'
+    ),
 ]

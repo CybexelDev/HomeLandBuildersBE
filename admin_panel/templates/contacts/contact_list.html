@@ -86,17 +86,43 @@
     .enq-email:hover { text-decoration: underline; }
     .enq-date { color: var(--muted); }
 
-    .enq-view {
+    /* ---------- Row actions ---------- */
+    .enq-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+
+    .enq-view,
+    .enq-delete {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
         min-height: 38px; padding: 0 16px; white-space: nowrap; border-radius: 99px;
-        border: 1px solid rgba(255,122,20,.55); background: rgba(255,122,20,.14);
-        color: #ffd2ae; font-size: 12px; font-weight: 700; transition: all .25s;
+        font-size: 12px; font-weight: 700; transition: all .25s;
+    }
+    .enq-view {
+        border: 1px solid rgba(255,122,20,.55); background: rgba(255,122,20,.14); color: #ffd2ae;
     }
     .enq-view:hover { background: rgba(255,122,20,.3); color: #fff; box-shadow: 0 0 22px rgba(255,122,20,.45); }
 
-    .enq-empty { padding: 44px 16px; text-align: center; color: var(--muted); }
+    .enq-delete {
+        border: 1px solid rgba(255,107,107,.5); background: rgba(255,107,107,.14); color: #ffc9c9;
+    }
+    .enq-delete:hover { background: rgba(255,107,107,.3); color: #fff; box-shadow: 0 0 22px rgba(255,107,107,.4); }
+
+    /* .enq-empty { padding: 44px 16px; text-align: center; color: var(--muted); }
     .enq-empty i { display: block; margin-bottom: 12px; font-size: 38px; color: var(--sky); }
-    .enq-empty strong { display: block; margin-bottom: 4px; color: var(--text); }
+    .enq-empty strong { display: block; margin-bottom: 4px; color: var(--text); } */
+
+    .enq-table tr.enq-empty-row td.enq-empty {
+        padding: 56px 16px;
+        text-align: center;
+        color: var(--muted);
+        border-radius: 14px;          /* the cell is both first and last child */
+        border: 1px dashed var(--line);
+        background: rgba(255,255,255,.03);
+    }
+    .enq-table tr.enq-empty-row:hover td.enq-empty {
+        background: rgba(255,255,255,.03);   /* no hover highlight on the empty state */
+        border-color: var(--line);
+    }
+    .enq-empty i { display: block; margin-bottom: 12px; font-size: 38px; color: var(--sky); }
+    .enq-empty strong { display: block; margin-bottom: 4px; font-size: 15px; color: var(--text); }
 
     /* ---------- Pagination ---------- */
     .enq-pages {
@@ -114,7 +140,7 @@
     .enq-page-btn.off { opacity: .4; }
     .enq-page-btn.now { border-color: rgba(255,122,20,.55); background: rgba(255,122,20,.18); font-weight: 700; }
 
-    /* ---------- Modal ---------- */
+    /* ---------- Modals ---------- */
     .enq-modal {
         position: fixed; inset: 0; z-index: 1100; display: none; padding: 16px; overflow-y: auto;
         background: rgba(1,10,24,.7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
@@ -149,6 +175,32 @@
         letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted);
     }
     .enq-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .enq-dialog-actions form { margin: 0; }
+
+    /* Delete confirmation */
+    .enq-confirm .enq-dialog { max-width: 440px; text-align: center; }
+    .enq-confirm-icon {
+        width: 64px; height: 64px; margin: 0 auto 16px; display: grid; place-items: center;
+        border-radius: 50%; font-size: 26px; color: #ffc9c9;
+        background: rgba(255,107,107,.16); border: 1px solid rgba(255,107,107,.55);
+        box-shadow: 0 0 30px rgba(255,107,107,.35);
+    }
+    .enq-confirm h3 { font-size: 19px; margin-bottom: 8px; }
+    .enq-confirm p { font-size: 13px; line-height: 1.6; color: var(--muted); }
+    .enq-confirm p strong { color: var(--text); overflow-wrap: anywhere; }
+    .enq-confirm .enq-dialog-actions { justify-content: center; }
+
+    .btn-danger {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 44px; padding: 0 22px; border-radius: 99px; cursor: pointer;
+        font-size: 14px; font-weight: 700; color: #fff;
+        border: 1px solid rgba(255,140,140,.7);
+        background: linear-gradient(135deg, #ff6b6b, #e03e3e);
+        box-shadow: 0 0 24px rgba(255,107,107,.35);
+        transition: all .25s;
+    }
+    .btn-danger:hover { box-shadow: 0 0 34px rgba(255,107,107,.6); transform: translateY(-1px); }
+    .btn-danger:disabled { opacity: .7; cursor: not-allowed; transform: none; }
 
     /* ---------- Narrow content area: rows become glass cards ---------- */
     @container enq (max-width: 960px) {
@@ -168,9 +220,17 @@
             font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted);
         }
         .enq-table td.enq-num { display: none; }
-        .enq-view { width: 100%; margin-top: 6px; }
-        .enq-table .enq-empty { text-align: center; padding: 30px 0; }
-        .enq-table tr.enq-empty-row { grid-column: 1 / -1; }
+        .enq-actions { display: flex; width: 100%; margin-top: 6px; }
+        .enq-actions .enq-view,
+        .enq-actions .enq-delete { flex: 1; }
+        /* .enq-table .enq-empty { text-align: center; padding: 30px 0; }
+        .enq-table tr.enq-empty-row { grid-column: 1 / -1; } */
+        .enq-table tr.enq-empty-row { grid-column: 1 / -1; padding: 0; background: none; border: 0; }
+        .enq-table tr.enq-empty-row td.enq-empty {
+            display: block;
+            padding: 40px 16px;
+            text-align: center;
+        }
     }
 
     /* ---------- Phones ---------- */
@@ -181,7 +241,10 @@
         .enq-page-btn span { display: none; }
         .enq-modal { padding: 10px; }
         .enq-details { grid-template-columns: 1fr; }
-        .enq-dialog-actions .btn { width: 100%; }
+        .enq-dialog-actions .btn,
+        .enq-dialog-actions .btn-danger,
+        .enq-dialog-actions form { width: 100%; }
+        .enq-confirm .enq-dialog-actions { flex-direction: column-reverse; }
     }
     @media (max-height: 520px) {
         .enq-modal .enq-dialog { max-height: none; }
@@ -246,17 +309,25 @@
                     <td data-label="Budget">{{ contact.get_estimated_budget_display }}</td>
                     <td data-label="Submitted" class="enq-date">{{ contact.created_at|date:"d M Y, h:i A" }}</td>
                     <td>
-                        <button type="button" class="enq-view"
-                                data-name="{{ contact.full_name }}"
-                                data-email="{{ contact.email }}"
-                                data-location="{{ contact.project_location }}"
-                                data-project-type="{{ contact.project_type.name }}"
-                                data-budget="{{ contact.get_estimated_budget_display }}"
-                                data-brief="{{ contact.project_brief }}"
-                                data-created="{{ contact.created_at|date:'d M Y, h:i A' }}"
-                                data-updated="{{ contact.updated_at|date:'d M Y, h:i A' }}">
-                            <i class="fa-solid fa-eye"></i> View Details
-                        </button>
+                        <div class="enq-actions">
+                            <button type="button" class="enq-view"
+                                    data-name="{{ contact.full_name }}"
+                                    data-email="{{ contact.email }}"
+                                    data-location="{{ contact.project_location }}"
+                                    data-project-type="{{ contact.project_type.name }}"
+                                    data-budget="{{ contact.get_estimated_budget_display }}"
+                                    data-brief="{{ contact.project_brief }}"
+                                    data-created="{{ contact.created_at|date:'d M Y, h:i A' }}"
+                                    data-updated="{{ contact.updated_at|date:'d M Y, h:i A' }}">
+                                <i class="fa-solid fa-eye"></i> View
+                            </button>
+
+                            <button type="button" class="enq-delete"
+                                    data-name="{{ contact.full_name }}"
+                                    data-url="{% url 'contact_delete' contact.pk %}">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </div>
                     </td>
                 </tr>
                 {% empty %}
@@ -342,6 +413,36 @@
     </div>
 </div>
 
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div id="contactDeleteModal" class="enq-modal enq-confirm" role="alertdialog" aria-modal="true"
+     aria-labelledby="contactDeleteTitle" aria-describedby="contactDeleteText">
+    <div class="glass-card enq-dialog">
+
+        <div class="enq-confirm-icon"><i class="fa-solid fa-trash-can"></i></div>
+
+        <h3 id="contactDeleteTitle">Delete this contact request?</h3>
+        <p id="contactDeleteText">
+            You are about to permanently delete the contact request from
+            <strong id="deleteName">this person</strong>.
+            This action cannot be undone.
+        </p>
+
+        <div class="enq-dialog-actions">
+            <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+
+            <form method="POST" id="deleteForm" action="">
+                {% csrf_token %}
+                <input type="hidden" name="page" value="{{ page_obj.number|default:1 }}">
+                <button type="submit" class="btn-danger" id="deleteConfirmBtn">
+                    <i class="fa-solid fa-trash"></i> Yes, Delete
+                </button>
+            </form>
+        </div>
+
+    </div>
+</div>
+
 {% endblock %}
 
 
@@ -349,11 +450,13 @@
 <script>
 (function () {
     const modal = document.getElementById('contactDetailModal');
+    const deleteModal = document.getElementById('contactDeleteModal');
     const body = modal.querySelector('.enq-body');
     let opener = null;
 
-    // Keep the popup above the sidebar and topbar
+    // Keep the popups above the sidebar and topbar
     document.body.appendChild(modal);
+    document.body.appendChild(deleteModal);
 
     // Gmail compose page, opened in the browser
     function gmailLink(data) {
@@ -376,6 +479,7 @@
         document.getElementById(id).textContent = value || '-';
     }
 
+    /* ---------- Detail modal ---------- */
     function openContactModal(button) {
         const data = button.dataset;
         opener = button;
@@ -397,8 +501,34 @@
         modal.querySelector('.enq-close').focus();
     }
 
-    function closeContactModal() {
+    /* ---------- Delete modal ---------- */
+    const deleteForm = document.getElementById('deleteForm');
+    const deleteBtn = document.getElementById('deleteConfirmBtn');
+    const deleteBtnHtml = deleteBtn.innerHTML;
+
+    function openDeleteModal(button) {
+        opener = button;
+
+        document.getElementById('deleteName').textContent = button.dataset.name;
+        deleteForm.action = button.dataset.url;
+
+        deleteBtn.disabled = false;
+        deleteBtn.innerHTML = deleteBtnHtml;
+
+        deleteModal.classList.add('open');
+        deleteModal.querySelector('[data-close]').focus();   // safe default: Cancel
+    }
+
+    // Prevent double-submit
+    deleteForm.addEventListener('submit', () => {
+        deleteBtn.disabled = true;
+        deleteBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+    });
+
+    /* ---------- Shared close logic ---------- */
+    function closeModals() {
         modal.classList.remove('open');
+        deleteModal.classList.remove('open');
         if (opener) opener.focus({ preventScroll: true });
     }
 
@@ -410,16 +540,25 @@
         if (link) link.href = gmailLink(button.dataset);
     });
 
-    modal.querySelectorAll('[data-close]').forEach(button => {
-        button.addEventListener('click', closeContactModal);
+    document.querySelectorAll('.enq-delete').forEach(button => {
+        button.addEventListener('click', () => openDeleteModal(button));
     });
 
-    modal.addEventListener('click', event => {
-        if (event.target === modal) closeContactModal();
+    [modal, deleteModal].forEach(m => {
+        m.querySelectorAll('[data-close]').forEach(button => {
+            button.addEventListener('click', closeModals);
+        });
+
+        m.addEventListener('click', event => {
+            if (event.target === m) closeModals();
+        });
     });
 
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && modal.classList.contains('open')) closeContactModal();
+        if (event.key === 'Escape' &&
+            (modal.classList.contains('open') || deleteModal.classList.contains('open'))) {
+            closeModals();
+        }
     });
 })();
 </script>

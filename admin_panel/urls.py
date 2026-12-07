@@ -57,6 +57,11 @@ urlpatterns = [
         name='admin_subscriptions'
     ),
     path(
+        'subscriptions/<int:pk>/delete/',
+        views.subscription_delete,
+        name='subscription_delete'
+    ),
+    path(
         'admin-panel/enquiries/',
         views.enquiry_list,
         name='enquiry_list'
@@ -66,5 +71,16 @@ urlpatterns = [
         views.contact_list,
         name='contact_list'
     ),  
+    path(
+        'enquiries/<int:pk>/delete/',
+        views.enquiry_delete,
+        name='enquiry_delete'
+    ),
+
+    path(
+        'contacts/<int:pk>/delete/',
+        views.contact_delete,
+        name='contact_delete'
+    ),
 
 ]

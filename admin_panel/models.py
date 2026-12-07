@@ -291,6 +291,14 @@ class Project(models.Model):
         ]
     )
 
+    featured = models.BooleanField(
+        default=False
+    )
+
+    selected_project = models.BooleanField(
+        default=False
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )

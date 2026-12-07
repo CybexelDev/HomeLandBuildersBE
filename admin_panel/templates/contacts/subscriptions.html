@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+
+{% block title %}Subscriptions | Homeland Builders{% endblock %}
+
+{% block page_heading %}Subscriptions{% endblock %}
+
+{% block extra_css %}
+<style>
+    .sub-page { container: sub / inline-size; width: 100%; min-width: 0; }
+
+    /* ---------- Hero ---------- */
+    .sub-page .sub-hero {
+        display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px;
+        padding: clamp(18px, 3cqi, 30px); overflow: hidden;
+        animation: rise .6s ease both;
+    }
+    .sub-hero::after {
+        content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; pointer-events: none;
+        background: linear-gradient(100deg, transparent, rgba(255,255,255,.10), transparent);
+        animation: sub-sweep 6s ease-in-out infinite;
+    }
+    @keyframes sub-sweep { 0%, 55% { left: -40%; } 100% { left: 130%; } }
+
+    .sub-title { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .sub-orb {
+        width: clamp(46px, 6cqi, 64px); aspect-ratio: 1; flex-shrink: 0; display: grid; place-items: center;
+        border-radius: 18px; font-size: clamp(19px, 2.4cqi, 26px); color: #fff;
+        background: linear-gradient(135deg, rgba(255,122,20,.75), rgba(77,163,255,.55));
+        border: 1px solid rgba(255,255,255,.35);
+        box-shadow: 0 0 28px rgba(255,122,20,.45), inset 0 1px 0 rgba(255,255,255,.4);
+    }
+    .sub-title h2 {
+        font-size: clamp(21px, 3.2cqi, 32px); font-weight: 800; letter-spacing: -.4px; line-height: 1.2;
+        background: linear-gradient(90deg, #fff, #bfe0ff 55%, #ffc79b);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .sub-title p { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+    .sub-stats { display: flex; flex-wrap: wrap; gap: 12px; }
+    .sub-stat {
+        min-width: 130px; padding: 12px 22px; text-align: center; border-radius: 18px;
+        border: 1px solid rgba(77,163,255,.5); background: rgba(77,163,255,.12);
+        box-shadow: 0 0 28px rgba(77,163,255,.28), inset 0 0 22px rgba(77,163,255,.14);
+    }
+    .sub-stat.green {
+        border-color: rgba(74,222,128,.5); background: rgba(74,222,128,.12);
+        box-shadow: 0 0 28px rgba(74,222,128,.25), inset 0 0 22px rgba(74,222,128,.12);
+    }
+    .sub-stat.red {
+        border-color: rgba(255,107,107,.5); background: rgba(255,107,107,.12);
+        box-shadow: 0 0 28px rgba(255,107,107,.22), inset 0 0 22px rgba(255,107,107,.12);
+    }
+    .sub-stat span {
+        display: block; font-size: 10px; font-weight: 700; letter-spacing: 1.6px;
+        text-transform: uppercase; color: var(--muted);
+    }
+    .sub-stat strong { font-size: 30px; font-weight: 800; text-shadow: 0 0 18px rgba(77,163,255,.8); }
+    .sub-stat.green strong { text-shadow: 0 0 18px rgba(74,222,128,.8); }
+    .sub-stat.red strong   { text-shadow: 0 0 18px rgba(255,107,107,.8); }
+
+    /* ---------- List ---------- */
+    .sub-list-head {
+        display: flex; align-items: center; gap: 10px; padding-bottom: 14px;
+        border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 700;
+    }
+    .sub-dot {
+        width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%;
+        background: var(--orange); box-shadow: 0 0 12px 3px rgba(255,122,20,.7);
+    }
+
+    .sub-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 13px; }
+    .sub-table th {
+        padding: 10px 12px 2px; text-align: left; font-size: 10px; letter-spacing: 1.3px;
+        text-transform: uppercase; color: var(--muted);
+    }
+    .sub-table td {
+        padding: 12px; vertical-align: middle; overflow-wrap: anywhere;
+        background: rgba(255,255,255,.045);
+        border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+        transition: background .25s, border-color .25s;
+    }
+    .sub-table td:first-child { border-left: 1px solid var(--line); border-radius: 14px 0 0 14px; }
+    .sub-table td:last-child  { border-right: 1px solid var(--line); border-radius: 0 14px 14px 0; text-align: right; }
+    .sub-table th:last-child  { text-align: right; }
+    .sub-table tbody tr:hover td { background: rgba(77,163,255,.14); border-color: rgba(77,163,255,.5); }
+
+    .sub-num { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sub-person { display: flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; }
+    .sub-avatar {
+        width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px;
+        font-size: 13px; font-weight: 800; border: 1px solid rgba(255,255,255,.3);
+        background: linear-gradient(135deg, rgba(77,163,255,.7), rgba(6,58,112,.7));
+        box-shadow: 0 0 14px rgba(77,163,255,.35);
+    }
+    .sub-email { color: #9fd0ff; }
+    .sub-email:hover { text-decoration: underline; }
+    .sub-date { color: var(--muted); }
+
+    .sub-status {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 5px 12px; border-radius: 99px; border: 1px solid;
+        font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .sub-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+    .sub-status.active   { background: rgba(74,222,128,.14); border-color: rgba(74,222,128,.5); color: #c5f7d7; }
+    .sub-status.inactive { background: rgba(255,107,107,.14); border-color: rgba(255,107,107,.5); color: #ffc9c9; }
+
+    .sub-delete {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 38px; padding: 0 16px; white-space: nowrap; border-radius: 99px;
+        border: 1px solid rgba(255,107,107,.5); background: rgba(255,107,107,.14); color: #ffc9c9;
+        font-size: 12px; font-weight: 700; transition: all .25s;
+    }
+    .sub-delete:hover { background: rgba(255,107,107,.3); color: #fff; box-shadow: 0 0 22px rgba(255,107,107,.4); }
+
+    /* Empty state (selector is specific so the last-child rule cannot push it right) */
+    .sub-table tr.sub-empty-row td.sub-empty {
+        padding: 56px 16px; text-align: center; color: var(--muted);
+        border-radius: 14px; border: 1px dashed var(--line); background: rgba(255,255,255,.03);
+    }
+    .sub-table tr.sub-empty-row:hover td.sub-empty { background: rgba(255,255,255,.03); border-color: var(--line); }
+    .sub-empty i { display: block; margin-bottom: 12px; font-size: 38px; color: var(--sky); }
+    .sub-empty strong { display: block; margin-bottom: 4px; font-size: 15px; color: var(--text); }
+
+    /* ---------- Pagination ---------- */
+    .sub-pages {
+        display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+        padding-top: 14px; margin-top: 8px; border-top: 1px solid var(--line);
+        font-size: 13px; color: var(--muted);
+    }
+    .sub-pager { display: flex; align-items: center; gap: 8px; }
+    .sub-page-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 40px; padding: 0 16px; border-radius: 99px; color: var(--text);
+        border: 1px solid var(--line); background: rgba(255,255,255,.07);
+    }
+    a.sub-page-btn:hover { border-color: rgba(77,163,255,.7); box-shadow: 0 0 18px rgba(77,163,255,.35); }
+    .sub-page-btn.off { opacity: .4; }
+    .sub-page-btn.now { border-color: rgba(255,122,20,.55); background: rgba(255,122,20,.18); font-weight: 700; }
+
+    /* ---------- Delete modal ---------- */
+    .sub-modal {
+        position: fixed; inset: 0; z-index: 1100; display: none; padding: 16px; overflow-y: auto;
+        background: rgba(1,10,24,.7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    .sub-modal.open { display: flex; }
+    .sub-modal .sub-dialog {
+        width: 100%; max-width: 440px; margin: auto; padding: 24px; text-align: center;
+        background: linear-gradient(150deg, rgba(20,66,116,.94), rgba(4,29,58,.96));
+        box-shadow: 0 0 60px rgba(77,163,255,.28), 0 30px 70px rgba(0,0,0,.55);
+        animation: rise .35s ease both;
+    }
+    .sub-confirm-icon {
+        width: 64px; height: 64px; margin: 0 auto 16px; display: grid; place-items: center;
+        border-radius: 50%; font-size: 26px; color: #ffc9c9;
+        background: rgba(255,107,107,.16); border: 1px solid rgba(255,107,107,.55);
+        box-shadow: 0 0 30px rgba(255,107,107,.35);
+    }
+    .sub-dialog h3 { font-size: 19px; margin-bottom: 8px; }
+    .sub-dialog p { font-size: 13px; line-height: 1.6; color: var(--muted); }
+    .sub-dialog p strong { color: var(--text); overflow-wrap: anywhere; }
+    .sub-dialog-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .sub-dialog-actions form { margin: 0; }
+
+    .btn-danger {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 44px; padding: 0 22px; border-radius: 99px; cursor: pointer;
+        font-size: 14px; font-weight: 700; color: #fff;
+        border: 1px solid rgba(255,140,140,.7);
+        background: linear-gradient(135deg, #ff6b6b, #e03e3e);
+        box-shadow: 0 0 24px rgba(255,107,107,.35);
+        transition: all .25s;
+    }
+    .btn-danger:hover { box-shadow: 0 0 34px rgba(255,107,107,.6); transform: translateY(-1px); }
+    .btn-danger:disabled { opacity: .7; cursor: not-allowed; transform: none; }
+
+    /* ---------- Narrow content area: rows become glass cards ---------- */
+    @container sub (max-width: 760px) {
+        .sub-table, .sub-table tbody { display: block; }
+        .sub-table thead { display: none; }
+        .sub-table tbody {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+            gap: 12px; padding-top: 12px;
+        }
+        .sub-table tr {
+            display: block; min-width: 0; padding: 14px; border-radius: 18px;
+            border: 1px solid var(--line); background: rgba(255,255,255,.05);
+        }
+        .sub-table td, .sub-table td:first-child, .sub-table td:last-child {
+            display: block; padding: 5px 0; border: 0; border-radius: 0; background: none; text-align: left;
+        }
+        .sub-table tbody tr:hover td { background: none; }
+        .sub-table td[data-label]::before {
+            content: attr(data-label); display: block; margin-bottom: 3px;
+            font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted);
+        }
+        .sub-table td.sub-num { display: none; }
+        .sub-delete { width: 100%; margin-top: 6px; }
+
+        .sub-table tr.sub-empty-row { grid-column: 1 / -1; padding: 0; background: none; border: 0; }
+        .sub-table tr.sub-empty-row td.sub-empty { display: block; padding: 40px 16px; text-align: center; }
+    }
+
+    /* ---------- Phones ---------- */
+    @media (max-width: 600px) {
+        .sub-stats { width: 100%; }
+        .sub-stat { flex: 1 1 calc(50% - 6px); min-width: 0; padding: 12px 10px; }
+        .sub-stat:first-child { flex-basis: 100%; }
+        .sub-pages { justify-content: center; text-align: center; }
+        .sub-page-btn { padding: 0 12px; }
+        .sub-page-btn span { display: none; }
+        .sub-modal { padding: 10px; }
+        .sub-dialog-actions { flex-direction: column-reverse; }
+        .sub-dialog-actions .btn,
+        .sub-dialog-actions .btn-danger,
+        .sub-dialog-actions form { width: 100%; }
+    }
+    @media (max-width: 360px) {
+        .sub-orb { display: none; }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="sub-page">
+
+    <!-- Hero -->
+    <div class="glass-card sub-hero">
+        <div class="sub-title">
+            <span class="sub-orb"><i class="fa-solid fa-envelope"></i></span>
+            <div>
+                <h2>Newsletter Subscriptions</h2>
+                <p>Manage everyone subscribed to your newsletter.</p>
+            </div>
+        </div>
+
+        <div class="sub-stats">
+            <div class="sub-stat">
+                <span>Total</span>
+                <strong>{{ total_subscriptions }}</strong>
+            </div>
+            <div class="sub-stat green">
+                <span>Active</span>
+                <strong>{{ active_subscriptions }}</strong>
+            </div>
+            <div class="sub-stat red">
+                <span>Inactive</span>
+                <strong>{{ inactive_subscriptions }}</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- List -->
+    <div class="glass-card">
+
+        <h3 class="sub-list-head"><span class="sub-dot"></span> All Subscribers</h3>
+
+        <table class="sub-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Email Address</th>
+                    <th>Status</th>
+                    <th>Subscribed Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for subscription in subscriptions %}
+                <tr>
+                    <td class="sub-num">{{ forloop.counter0|add:subscriptions.start_index }}</td>
+                    <td>
+                        <div class="sub-person">
+                            <span class="sub-avatar">{{ subscription.email|first|upper }}</span>
+                            <a href="mailto:{{ subscription.email }}" class="sub-email">{{ subscription.email }}</a>
+                        </div>
+                    </td>
+                    <td data-label="Status">
+                        {% if subscription.is_active %}
+                            <span class="sub-status active">Active</span>
+                        {% else %}
+                            <span class="sub-status inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td data-label="Subscribed" class="sub-date">{{ subscription.created_at|date:"d M Y, h:i A" }}</td>
+                    <td>
+                        <button type="button" class="sub-delete"
+                                data-email="{{ subscription.email }}"
+                                data-url="{% url 'subscription_delete' subscription.pk %}">
+                            <i class="fa-solid fa-trash"></i> Delete
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr class="sub-empty-row">
+                    <td colspan="5" class="sub-empty">
+                        <i class="fa-solid fa-inbox"></i>
+                        <strong>No subscriptions found.</strong>
+                        New newsletter subscribers will appear here.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if page_obj.has_other_pages %}
+        <div class="sub-pages">
+            <p>Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ total_subscriptions }} subscribers</p>
+
+            <div class="sub-pager">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}" class="sub-page-btn" aria-label="Previous page">
+                        <i class="fa-solid fa-chevron-left"></i> <span>Previous</span>
+                    </a>
+                {% else %}
+                    <span class="sub-page-btn off"><i class="fa-solid fa-chevron-left"></i> <span>Previous</span></span>
+                {% endif %}
+
+                <span class="sub-page-btn now">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}" class="sub-page-btn" aria-label="Next page">
+                        <span>Next</span> <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                {% else %}
+                    <span class="sub-page-btn off"><span>Next</span> <i class="fa-solid fa-chevron-right"></i></span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div id="subscriptionDeleteModal" class="sub-modal" role="alertdialog" aria-modal="true"
+     aria-labelledby="subDeleteTitle" aria-describedby="subDeleteText">
+    <div class="glass-card sub-dialog">
+
+        <div class="sub-confirm-icon"><i class="fa-solid fa-trash-can"></i></div>
+
+        <h3 id="subDeleteTitle">Delete this subscription?</h3>
+        <p id="subDeleteText">
+            You are about to permanently remove
+            <strong id="deleteEmail">this subscriber</strong>
+            from your newsletter list. This action cannot be undone.
+        </p>
+
+        <div class="sub-dialog-actions">
+            <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+
+            <form method="POST" id="deleteForm" action="">
+                {% csrf_token %}
+                <input type="hidden" name="page" value="{{ page_obj.number|default:1 }}">
+                <button type="submit" class="btn-danger" id="deleteConfirmBtn">
+                    <i class="fa-solid fa-trash"></i> Yes, Delete
+                </button>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+(function () {
+    const modal = document.getElementById('subscriptionDeleteModal');
+    const form = document.getElementById('deleteForm');
+    const confirmBtn = document.getElementById('deleteConfirmBtn');
+    const confirmHtml = confirmBtn.innerHTML;
+    let opener = null;
+
+    // Keep the popup above the sidebar and topbar
+    document.body.appendChild(modal);
+
+    function openModal(button) {
+        opener = button;
+
+        document.getElementById('deleteEmail').textContent = button.dataset.email;
+        form.action = button.dataset.url;
+
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = confirmHtml;
+
+        modal.classList.add('open');
+        modal.querySelector('[data-close]').focus();   // safe default: Cancel
+    }
+
+    function closeModal() {
+        modal.classList.remove('open');
+        if (opener) opener.focus({ preventScroll: true });
+    }
+
+    // Prevent double-submit
+    form.addEventListener('submit', () => {
+        confirmBtn.disabled = true;
+        confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+    });
+
+    document.querySelectorAll('.sub-delete').forEach(button => {
+        button.addEventListener('click', () => openModal(button));
+    });
+
+    modal.querySelectorAll('[data-close]').forEach(button => {
+        button.addEventListener('click', closeModal);
+    });
+
+    modal.addEventListener('click', event => {
+        if (event.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    });
+})();
+</script>
+{% endblock %}

@@ -177,3 +177,31 @@ class EmailSubscriptionSerializer(serializers.ModelSerializer):
             )
 
         return value
+
+class SelectedProjectSerializer(serializers.ModelSerializer):
+
+    main_image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Project
+        fields = [
+            'id',
+            'main_image',
+            'subcategory_name',
+            'city',
+            'title',
+        ]
+
+    def get_main_image(self, obj):
+
+        request = self.context.get('request')
+
+        if obj.main_image:
+            image_url = obj.main_image.url
+
+            if request:
+                return request.build_absolute_uri(image_url)
+
+            return image_url
+
+        return None
