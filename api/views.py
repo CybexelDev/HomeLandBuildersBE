@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from .serializers import SelectedProjectSerializer
+from django.db.models import Count, Q
 
 @api_view(['POST'])
 def create_enquiry_api(request):
@@ -297,3 +298,151 @@ class ProjectDetailAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+
+class CategoryProjectStatisticsAPIView(APIView):
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+
+        # ==========================================
+        # 1. Overall Project Statistics
+        # ==========================================
+
+        overall_statistics = Project.objects.aggregate(
+
+            total_projects=Count('id'),
+
+            ongoing_projects=Count(
+                'id',
+                filter=Q(status='inprogress')
+            ),
+
+            completed_projects=Count(
+                'id',
+                filter=Q(status='completed')
+            )
+
+        )
+
+        # ==========================================
+        # 2. Category-wise Project Counts
+        # ==========================================
+
+        categories = (
+            ProjectCategory.objects
+            .annotate(
+
+                total_projects=Count(
+                    'projects',
+                    distinct=True
+                ),
+
+                ongoing_projects=Count(
+                    'projects',
+                    filter=Q(
+                        projects__status='inprogress'
+                    ),
+                    distinct=True
+                ),
+
+                completed_projects=Count(
+                    'projects',
+                    filter=Q(
+                        projects__status='completed'
+                    ),
+                    distinct=True
+                )
+
+            )
+            .order_by('name')
+        )
+
+        # ==========================================
+        # 3. Most Used Subcategory Under Each Category
+        # ==========================================
+
+        subcategory_statistics = (
+            Project.objects
+            .exclude(
+                subcategory_name__isnull=True
+            )
+            .exclude(
+                subcategory_name__exact=''
+            )
+            .values(
+                'category_id',
+                'subcategory_name'
+            )
+            .annotate(
+                usage_count=Count('id')
+            )
+            .order_by(
+                'category_id',
+                '-usage_count',
+                'subcategory_name'
+            )
+        )
+
+        # Store the most-used subcategory for each category
+        most_used_subcategories = {}
+
+        for item in subcategory_statistics:
+
+            category_id = item['category_id']
+
+            if category_id not in most_used_subcategories:
+
+                most_used_subcategories[category_id] = {
+                    'name': item['subcategory_name'],
+                    'usage_count': item['usage_count']
+                }
+
+        # ==========================================
+        # 4. Prepare Category Response
+        # ==========================================
+
+        category_data = []
+
+        for category in categories:
+
+            subcategory = most_used_subcategories.get(
+                category.pk
+            )
+
+            category_data.append({
+
+                'category_id': category.pk,
+
+                'category_name': category.name,
+
+                'most_used_subcategory': (
+                    subcategory['name']
+                    if subcategory else None
+                ),
+
+                'subcategory_usage_count': (
+                    subcategory['usage_count']
+                    if subcategory else 0
+                ),
+
+                'ongoing_projects': category.ongoing_projects,
+
+                'completed_projects': category.completed_projects,
+
+                'total_projects': category.total_projects
+
+            })
+
+        # ==========================================
+        # 5. Final API Response
+        # ==========================================
+
+        return Response({
+
+            'overall_statistics': overall_statistics,
+
+            'category_statistics': category_data
+
+        })
