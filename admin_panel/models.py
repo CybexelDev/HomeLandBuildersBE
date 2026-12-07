@@ -126,17 +126,18 @@ class NewImageExtensionValidator(FileExtensionValidator):
 
 
 def validate_image_size(value):
+    return
 
-    if not is_new_upload(value):
-        return
+    # if not is_new_upload(value):
+    #     return
 
-    max_size = 5 * 1024 * 1024
+    # max_size = 5 * 1024 * 1024
 
-    if value.size > max_size:
+    # if value.size > max_size:
 
-        raise ValidationError(
-            'Image size must not exceed 5 MB.'
-        )
+    #     raise ValidationError(
+    #         'Image size must not exceed 5 MB.'
+    #     )
 
 
 def validate_required_text(value):
