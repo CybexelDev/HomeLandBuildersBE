@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from admin_panel.models import *
 from .serializers import *
+from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from .serializers import SelectedProjectSerializer
@@ -258,6 +259,40 @@ class AllProjectsAPIView(APIView):
                 'message': 'Projects retrieved successfully.',
                 'selected_category': category_name or 'All Works',
                 'count': len(serializer.data),
+                'data': serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class ProjectDetailAPIView(APIView):
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, project_id):
+
+        project = get_object_or_404(
+            Project.objects.select_related(
+                'category',
+                'project_features'
+            ).prefetch_related(
+                'structural_narratives__features',
+                'structural_images__features',
+                'project_features__features',
+                'images',
+            ),
+            id=project_id
+        )
+
+        serializer = ProjectDetailSerializer(
+            project,
+            context={'request': request}
+        )
+
+        return Response(
+            {
+                'status': True,
+                'message': 'Project details retrieved successfully.',
                 'data': serializer.data
             },
             status=status.HTTP_200_OK

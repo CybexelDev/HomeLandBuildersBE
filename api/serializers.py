@@ -286,3 +286,304 @@ class AllProjectsSerializer(serializers.ModelSerializer):
             return image_url
 
         return None
+
+
+
+# =========================================================
+# IMAGE URL HELPER
+# =========================================================
+
+def get_image_url(obj, field_name, context):
+
+    image = getattr(obj, field_name, None)
+
+    if not image:
+        return None
+
+    try:
+        image_url = image.url
+    except (ValueError, AttributeError):
+        return None
+
+    request = context.get('request')
+
+    if request:
+        return request.build_absolute_uri(image_url)
+
+    return image_url
+
+
+# =========================================================
+# BASIC PROJECT DETAILS
+# =========================================================
+
+class ProjectBasicDetailsSerializer(serializers.ModelSerializer):
+
+    plot_area = serializers.CharField(
+        source='land_area',
+        read_only=True
+    )
+
+    build_up_area = serializers.CharField(
+        source='build_area',
+        read_only=True
+    )
+
+    main_image = serializers.SerializerMethodField()
+
+    category = serializers.CharField(
+        source='category.name',
+        read_only=True
+    )
+
+    class Meta:
+        model = Project
+
+        fields = [
+            'id',
+            'category',
+            'subcategory_name',
+            'city',
+            'title',
+            'description',
+            'plot_area',
+            'build_up_area',
+            'structural_system',
+            'status',
+            'year_of_completion',
+            'main_image',
+        ]
+
+    def get_main_image(self, obj):
+        return get_image_url(
+            obj,
+            'main_image',
+            self.context
+        )
+
+
+# =========================================================
+# STRUCTURAL NARRATIVE FEATURES
+# =========================================================
+
+class StructuralNarrativeFeatureSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = StructuralNarrativeFeature
+
+        fields = [
+            'name',
+            'value',
+        ]
+
+
+# =========================================================
+# STRUCTURAL NARRATIVE
+# =========================================================
+
+class ProjectStructuralNarrativeSerializer(serializers.ModelSerializer):
+
+    features = StructuralNarrativeFeatureSerializer(
+        many=True,
+        read_only=True
+    )
+
+    class Meta:
+        model = ProjectStructuralNarrative
+
+        fields = [
+            'title',
+            'description',
+            'features',
+        ]
+
+
+# =========================================================
+# STRUCTURAL IMAGE FEATURES
+# =========================================================
+
+class StructuralImageFeatureSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = StructuralImageFeature
+
+        fields = [
+            'name',
+            'value',
+        ]
+
+
+# =========================================================
+# STRUCTURAL IMAGES
+# =========================================================
+
+class ProjectStructuralImageSerializer(serializers.ModelSerializer):
+
+    image = serializers.SerializerMethodField()
+
+    # Model has subtitle, so expose it as description.
+    description = serializers.CharField(
+        source='subtitle',
+        read_only=True
+    )
+
+    features = StructuralImageFeatureSerializer(
+        many=True,
+        read_only=True
+    )
+
+    class Meta:
+        model = ProjectStructuralImage
+
+        fields = [
+            'title',
+            'description',
+            'image',
+            'features',
+        ]
+
+    def get_image(self, obj):
+        return get_image_url(
+            obj,
+            'image',
+            self.context
+        )
+
+
+# =========================================================
+# MATERIALITY ENGINEERING FEATURE ITEMS
+# =========================================================
+
+class ProjectFeatureItemSerializer(serializers.ModelSerializer):
+
+    image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProjectFeatureItem
+
+        fields = [
+            'image',
+            'name',
+            'description',
+        ]
+
+    def get_image(self, obj):
+        return get_image_url(
+            obj,
+            'image',
+            self.context
+        )
+
+
+# =========================================================
+# MATERIALITY ENGINEERING
+# =========================================================
+
+class ProjectFeaturesSerializer(serializers.ModelSerializer):
+
+    features = ProjectFeatureItemSerializer(
+        many=True,
+        read_only=True
+    )
+
+    class Meta:
+        model = ProjectFeatures
+
+        fields = [
+            'title',
+            'description',
+            'features',
+        ]
+
+
+# =========================================================
+# PROJECT GALLERY IMAGES
+# =========================================================
+
+class ProjectGalleryImageSerializer(serializers.ModelSerializer):
+
+    image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProjectImage
+
+        fields = [
+            'title',
+            'description',
+            'image',
+        ]
+
+    def get_image(self, obj):
+        return get_image_url(
+            obj,
+            'image',
+            self.context
+        )
+
+
+# =========================================================
+# COMPLETE PROJECT DETAIL SERIALIZER
+# =========================================================
+
+class ProjectDetailSerializer(serializers.ModelSerializer):
+
+    basic_details = serializers.SerializerMethodField()
+
+    structural_narrative = ProjectStructuralNarrativeSerializer(
+        source='structural_narratives',
+        many=True,
+        read_only=True
+    )
+
+    structural_images = ProjectStructuralImageSerializer(
+        many=True,
+        read_only=True
+    )
+
+    materiality_engineering = serializers.SerializerMethodField()
+
+    gallery = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Project
+
+        fields = [
+            'basic_details',
+            'structural_narrative',
+            'structural_images',
+            'materiality_engineering',
+            'gallery',
+        ]
+
+    def get_basic_details(self, obj):
+
+        return ProjectBasicDetailsSerializer(
+            obj,
+            context=self.context
+        ).data
+
+    def get_materiality_engineering(self, obj):
+
+        try:
+            project_features = obj.project_features
+        except ProjectFeatures.DoesNotExist:
+            return None
+
+        return ProjectFeaturesSerializer(
+            project_features,
+            context=self.context
+        ).data
+
+    def get_gallery(self, obj):
+
+        gallery_images = ProjectGalleryImageSerializer(
+            obj.images.all(),
+            many=True,
+            context=self.context
+        ).data
+
+        return {
+            'gallery_title': obj.gallery_title,
+            'images': gallery_images
+        }
+

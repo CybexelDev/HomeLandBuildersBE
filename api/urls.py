@@ -49,4 +49,9 @@ urlpatterns = [
         views.AllProjectsAPIView.as_view(),
         name='all-projects-api'
     ),
+    path(
+        'projects/<uuid:project_id>/',
+        views.ProjectDetailAPIView.as_view(),
+        name='project-detail-api'
+    ),
 ]
