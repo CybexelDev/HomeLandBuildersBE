@@ -168,3 +168,54 @@ class SelectedProjectsAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+class ProjectCategoriesAPIView(APIView):
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+
+        categories = ProjectCategory.objects.all().order_by('name')
+
+        serializer = ProjectCategorySerializer(
+            categories,
+            many=True
+        )
+
+        return Response(
+            {
+                'status': True,
+                'message': 'Project categories retrieved successfully.',
+                'count': len(serializer.data),
+                'data': serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+class FeaturedProjectsAPIView(APIView):
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+
+        featured_projects = Project.objects.filter(
+            featured=True
+        ).order_by(
+            '-created_at'
+        )
+
+        serializer = FeaturedProjectSerializer(
+            featured_projects,
+            many=True,
+            context={'request': request}
+        )
+
+        return Response(
+            {
+                'status': True,
+                'message': 'Featured projects retrieved successfully.',
+                'count': len(serializer.data),
+                'data': serializer.data
+            },
+            status=status.HTTP_200_OK
+        )

@@ -205,3 +205,48 @@ class SelectedProjectSerializer(serializers.ModelSerializer):
             return image_url
 
         return None
+
+class ProjectCategorySerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = ProjectCategory
+        fields = [
+            'id',
+            'name',
+        ]
+
+
+class FeaturedProjectSerializer(serializers.ModelSerializer):
+
+    main_image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Project
+
+        fields = [
+            'id',
+            'main_image',
+            'city',
+            'subcategory_name',
+            'featured',
+            'title',
+            'description',
+            'build_area',
+            'status',
+            'year_of_completion',
+        ]
+
+    def get_main_image(self, obj):
+
+        if obj.main_image:
+
+            request = self.context.get('request')
+
+            image_url = obj.main_image.url
+
+            if request:
+                return request.build_absolute_uri(image_url)
+
+            return image_url
+
+        return None
