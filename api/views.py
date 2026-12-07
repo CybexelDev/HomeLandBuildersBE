@@ -219,3 +219,46 @@ class FeaturedProjectsAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+
+
+class AllProjectsAPIView(APIView):
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+
+        # Get selected category from query parameters
+        category_name = request.query_params.get(
+            'selected_category', ''
+        ).strip()
+
+        projects = Project.objects.select_related(
+            'category'
+        ).all()
+
+        # Filter by category
+        if category_name and category_name.lower() != 'all works':
+
+            projects = projects.filter(
+                category__name__iexact=category_name
+            )
+
+        projects = projects.order_by('-created_at')
+
+        serializer = AllProjectsSerializer(
+            projects,
+            many=True,
+            context={'request': request}
+        )
+
+        return Response(
+            {
+                'status': True,
+                'message': 'Projects retrieved successfully.',
+                'selected_category': category_name or 'All Works',
+                'count': len(serializer.data),
+                'data': serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
