@@ -41,7 +41,7 @@ urlpatterns = [
         name='project_categories'
     ),
     path(
-        'admin-panel/categories/',
+        'categories/',
         views.project_taxonomies,
         name='project_taxonomies'
     ),
@@ -52,7 +52,7 @@ urlpatterns = [
         name='project_category_delete'
     ),
     path(
-        'admin-panel/subscriptions/',
+        'subscriptions/',
         views.admin_subscriptions,
         name='admin_subscriptions'
     ),
@@ -62,12 +62,12 @@ urlpatterns = [
         name='subscription_delete'
     ),
     path(
-        'admin-panel/enquiries/',
+        'enquiries/',
         views.enquiry_list,
         name='enquiry_list'
     ),
     path(
-        'admin-panel/contacts/',
+        'contacts/',
         views.contact_list,
         name='contact_list'
     ),  
