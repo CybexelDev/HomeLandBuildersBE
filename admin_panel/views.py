@@ -11,6 +11,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 from .models import *
 from .forms import *
+import hashlib
+from django.core.cache import cache
 from datetime import date
 from django.db.models.functions import TruncMonth
 from django.shortcuts import render
@@ -20,8 +22,11 @@ from itertools import zip_longest
 
 def superuser_login(request):
 
-    if request.user.is_authenticated and request.user.is_superuser:
+    MAX_ATTEMPTS = 5
+    LOCKOUT_TIME = 60 * 60  # 1 hour
+    SESSION_TIME = 60 * 60  # 1 hour
 
+    if request.user.is_authenticated and request.user.is_superuser:
         return redirect('admin_dashboard')
 
     if request.method == 'POST':
@@ -38,44 +43,96 @@ def superuser_login(request):
 
             return render(request, 'login.html')
 
+        # Get client IP address
+        ip_address = request.META.get('REMOTE_ADDR', '')
+
+        # Create unique cache key
+        login_identifier = f"{ip_address}:{username.lower()}"
+
+        hashed_identifier = hashlib.sha256(
+            login_identifier.encode()
+        ).hexdigest()
+
+        attempts_key = f"login_attempts_{hashed_identifier}"
+        lock_key = f"login_lock_{hashed_identifier}"
+
+        # Check whether account/login combination is blocked
+        if cache.get(lock_key):
+
+            messages.error(
+                request,
+                'Too many failed login attempts. '
+                'Please try again after 1 hour.'
+            )
+
+            return render(request, 'login.html')
+
         user = authenticate(
             request,
             username=username,
             password=password
         )
 
-        if user is not None:
+        if user is not None and user.is_active and user.is_superuser:
 
-            if user.is_active and user.is_superuser:
+            # Successful login: clear failed attempts
+            cache.delete(attempts_key)
+            cache.delete(lock_key)
 
-                login(request, user)
+            login(request, user)
 
-                messages.success(
-                    request,
-                    'Login successful.'
+            # Session expires after 1 hour
+            request.session.set_expiry(SESSION_TIME)
+
+            messages.success(
+                request,
+                'Login successful.'
+            )
+
+            return redirect('admin_dashboard')
+
+        else:
+
+            # Increment failed login attempts
+            attempts = cache.get(attempts_key, 0) + 1
+
+            cache.set(
+                attempts_key,
+                attempts,
+                timeout=LOCKOUT_TIME
+            )
+
+            remaining_attempts = MAX_ATTEMPTS - attempts
+
+            if attempts >= MAX_ATTEMPTS:
+
+                # Block login for 1 hour
+                cache.set(
+                    lock_key,
+                    True,
+                    timeout=LOCKOUT_TIME
                 )
 
-                return redirect('admin_dashboard')
+                cache.delete(attempts_key)
+
+                messages.error(
+                    request,
+                    'You have exceeded 5 failed login attempts. '
+                    'Login is blocked for 1 hour.'
+                )
 
             else:
 
                 messages.error(
                     request,
-                    'Only active superusers are allowed to log in.'
+                    f'Invalid username or password. '
+                    f'{remaining_attempts} attempts remaining.'
                 )
-
-        else:
-
-            messages.error(
-                request,
-                'Invalid username or password.'
-            )
 
     return render(
         request,
         'login.html'
     )
-
 
 def superuser_logout(request):
 

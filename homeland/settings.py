@@ -175,6 +175,20 @@ MAILERS = {
 }
 
 
+# Session expires after 1 hour
+SESSION_COOKIE_AGE = 60 * 60
+
+# Do not extend session expiry on every request
+SESSION_SAVE_EVERY_REQUEST = False
+
+# Cache configuration for login attempt tracking
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'homeland-login-cache',
+    }
+}
+
 CLOUDINARY_STORAGE = {
 
     'CLOUD_NAME': os.getenv('CLOUDINARY_CLOUD_NAME'),
