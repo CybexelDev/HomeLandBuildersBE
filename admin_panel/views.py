@@ -683,6 +683,7 @@ def project_taxonomies(request):
     )
 
 
+
 def is_superuser(user):
     return user.is_active and user.is_superuser
 

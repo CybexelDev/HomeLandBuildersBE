@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from .serializers import SelectedProjectSerializer
 from django.db.models import Count, Q
+from .utils import *
 
 @api_view(['POST'])
 def create_enquiry_api(request):
@@ -17,6 +18,7 @@ def create_enquiry_api(request):
     if serializer.is_valid():
 
         enquiry = serializer.save()
+        send_enquiry_notification(enquiry)
 
         return Response({
             'status': True,
@@ -81,6 +83,7 @@ def create_contact_api(request):
     if serializer.is_valid():
 
         contact = serializer.save()
+        send_contact_notification(contact)
 
         return Response({
 

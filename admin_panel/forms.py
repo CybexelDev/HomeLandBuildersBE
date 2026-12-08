@@ -264,3 +264,5 @@ class EnquiryForm(forms.ModelForm):
         )
 
         self.fields['project_type'].empty_label = 'Select Project Type'
+
+        

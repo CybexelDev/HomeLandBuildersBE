@@ -1046,3 +1046,40 @@ class EmailSubscription(models.Model):
 
         verbose_name_plural = 'Email Subscriptions'
 
+
+# import os
+
+# from django.db import models
+# from django.core.exceptions import ValidationError
+
+
+# def validate_pdf(value):
+
+#     extension = os.path.splitext(value.name)[1].lower()
+
+#     if extension != '.pdf':
+#         raise ValidationError(
+#             'Only PDF files are allowed.'
+#         )
+
+# class PDFDocument(models.Model):
+
+#     pdf_file = models.FileField(
+#         upload_to='pdf_documents/',
+#         validators=[validate_pdf]
+#     )
+
+#     uploaded_at = models.DateTimeField(
+#         auto_now_add=True
+#     )
+
+#     def __str__(self):
+#         return os.path.basename(self.pdf_file.name)
+
+#     class Meta:
+
+#         ordering = ['-uploaded_at']
+
+#         verbose_name = 'PDF Document'
+
+#         verbose_name_plural = 'PDF Documents'

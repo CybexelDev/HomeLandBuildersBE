@@ -39,6 +39,7 @@ ALLOWED_HOSTS = [
 
 CORS_ALLOWED_ORIGINS = [
     "https://homelandbuildersfe.onrender.com",
+    "https://homelandbuildersfe-5p70.onrender.com",
     "http://localhost:3000",
     "http://localhost:5173",
     "http://127.0.0.1:8000",
@@ -185,6 +186,20 @@ CLOUDINARY_STORAGE = {
     'SECURE': True,
 
 }
+
+
+import os
+
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY")
+
+BREVO_SENDER_EMAIL = os.environ.get("BREVO_SENDER_EMAIL")
+
+BREVO_SENDER_NAME = os.environ.get(
+    "BREVO_SENDER_NAME",
+    "Homeland Builders"
+)
+
+BREVO_RECEIVER_EMAIL = os.environ.get("BREVO_RECEIVER_EMAIL")
 
 STORAGES = {
 
