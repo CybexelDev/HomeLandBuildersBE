@@ -157,6 +157,13 @@ class ProjectCategory(models.Model):
         validators=[validate_required_text]
     )
 
+    image = models.ImageField(
+        upload_to='project_categories/',
+        blank=True,
+        null=True
+    )
+
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )

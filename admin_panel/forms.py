@@ -182,20 +182,27 @@ from .models import (
 )
 
 
+
 class ProjectCategoryForm(forms.ModelForm):
 
     class Meta:
 
         model = ProjectCategory
 
-        fields = ['name']
+        fields = ['name', 'image']
 
         widgets = {
             'name': forms.TextInput(attrs={
                 'class': 'w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none',
                 'placeholder': 'Enter category name',
             }),
+
+            'image': forms.ClearableFileInput(attrs={
+                'class': 'w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none',
+                'accept': 'image/jpeg,image/png,image/webp',
+            }),
         }
+
 
 
 class ContactProjectTypeForm(forms.ModelForm):

@@ -91,6 +91,31 @@
     .cat-act.danger { border-color: rgba(255,107,107,.5); background: rgba(255,107,107,.14); color: #ffc9c9; }
     .cat-act.danger:hover { background: rgba(255,107,107,.28); }
 
+    /* ---------- Category image ---------- */
+    .cat-name { display: flex; align-items: center; gap: 12px; }
+    .cat-name span:last-child { min-width: 0; }
+    .cat-thumb {
+        width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center;
+        object-fit: cover; border-radius: 11px; color: var(--muted, #a9bdd6);
+        border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(255,255,255,.06);
+    }
+    .cat-dialog .cat-field { margin-top: 16px; }
+    .cat-dialog input[type=file] {
+        width: 100%; padding: 10px; border-radius: 12px; font: inherit; font-size: 13px;
+        border: 1px dashed var(--line, rgba(255,255,255,.16));
+        background: rgba(255,255,255,.06); color: #fff;
+    }
+    .cat-preview {
+        display: block; width: 100%; height: 150px; margin-top: 10px; object-fit: contain;
+        border-radius: 12px; border: 1px solid var(--line, rgba(255,255,255,.16));
+        background: rgba(0,0,0,.25);
+    }
+    .cat-dialog label.cat-check {
+        display: flex; align-items: center; gap: 8px; margin: 10px 0 0;
+        font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; cursor: pointer;
+    }
+    .cat-modal [hidden] { display: none !important; }
+
     /* ---------- Modals ---------- */
     .cat-modal {
         position: fixed; inset: 0; z-index: 1100; display: none; padding: 16px;
@@ -218,13 +243,24 @@
             <tbody>
                 {% for category in categories %}
                 <tr>
-                    <td class="name">{{ category.name }}</td>
+                    <td class="name">
+                        <div class="cat-name">
+                            {% if category.image %}
+                                <img class="cat-thumb" src="{{ category.image.url }}" alt="" loading="lazy">
+                            {% else %}
+                                <span class="cat-thumb"><i class="fa-solid fa-image"></i></span>
+                            {% endif %}
+                            <span>{{ category.name }}</span>
+                        </div>
+                    </td>
                     <td class="center" data-label="Projects">
                         <span class="cat-badge">{{ category.project_count }}</span>
                     </td>
                     <td class="right">
                         <div class="cat-actions">
                             <button type="button" class="cat-act"
+                                    data-category-id="{{ category.pk }}"
+                                    data-image="{% if category.image %}{{ category.image.url }}{% endif %}"
                                     onclick="openEditModal('category', '{{ category.pk }}', '{{ category.name|escapejs }}')">
                                 <i class="fa-solid fa-pen-to-square"></i> Edit
                             </button>
@@ -305,7 +341,7 @@
             </button>
         </div>
 
-        <form method="POST">
+        <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
             <input type="hidden" name="action" value="create_category">
 
@@ -315,6 +351,13 @@
 
             {% for error in category_form.non_field_errors %}<p class="cat-error">{{ error }}</p>{% endfor %}
             {% for error in category_form.name.errors %}<p class="cat-error">{{ error }}</p>{% endfor %}
+
+            <div class="cat-field">
+                <label for="createImage">Category Image (optional)</label>
+                <input type="file" name="image" id="createImage" accept="image/jpeg,image/png,image/webp">
+                <img class="cat-preview" id="createPreview" alt="Image preview" hidden>
+                {% for error in category_form.image.errors %}<p class="cat-error">{{ error }}</p>{% endfor %}
+            </div>
 
             <div class="cat-dialog-actions">
                 <button type="button" class="btn btn-ghost" onclick="closeModal('createCategoryModal')">Cancel</button>
@@ -365,7 +408,7 @@
             </button>
         </div>
 
-        <form method="POST" id="editForm">
+        <form method="POST" id="editForm" enctype="multipart/form-data">
             {% csrf_token %}
             <input type="hidden" name="action" id="editAction">
             <input type="hidden" name="object_id" id="editObjectId">
@@ -380,6 +423,20 @@
                 {% for error in edit_project_type_form.non_field_errors %}<p class="cat-error">{{ error }}</p>{% endfor %}
                 {% for error in edit_project_type_form.name.errors %}<p class="cat-error">{{ error }}</p>{% endfor %}
             {% endif %}
+
+            <!-- Shown only when editing a category -->
+            <div class="cat-field" id="editImageField" hidden>
+                <label for="editImage">Category Image</label>
+                <input type="file" name="image" id="editImage" accept="image/jpeg,image/png,image/webp">
+                <img class="cat-preview" id="editPreview" alt="Image preview" hidden>
+                <label class="cat-check" id="editClearRow" hidden>
+                    <input type="checkbox" name="image-clear" id="editImageClear">
+                    Remove current image
+                </label>
+                {% if active_modal == 'edit-category' %}
+                    {% for error in edit_category_form.image.errors %}<p class="cat-error">{{ error }}</p>{% endfor %}
+                {% endif %}
+            </div>
 
             <div class="cat-dialog-actions">
                 <button type="button" class="btn btn-ghost" onclick="closeModal('editModal')">Cancel</button>
@@ -438,6 +495,61 @@
     });
 
 
+    // ---------- Category image ----------
+    function showPreview(preview, url) {
+        if (url) {
+            preview.src = url;
+        } else {
+            preview.removeAttribute('src');
+        }
+        preview.hidden = !url;
+    }
+
+    document.getElementById('createImage').addEventListener('change', function() {
+        const file = this.files[0];
+        showPreview(document.getElementById('createPreview'), file ? URL.createObjectURL(file) : '');
+    });
+
+    document.getElementById('editImage').addEventListener('change', function() {
+        const file = this.files[0];
+        const preview = document.getElementById('editPreview');
+        const clear = document.getElementById('editImageClear');
+
+        // Django rejects "new file" and "remove" together
+        clear.checked = false;
+        clear.disabled = Boolean(file);
+
+        showPreview(preview, file ? URL.createObjectURL(file) : preview.dataset.current);
+    });
+
+    document.getElementById('editImageClear').addEventListener('change', function() {
+        const preview = document.getElementById('editPreview');
+        showPreview(preview, this.checked ? '' : preview.dataset.current);
+    });
+
+    function setupEditImage(type, id) {
+        const isCategory = type === 'category';
+        const input = document.getElementById('editImage');
+        const clear = document.getElementById('editImageClear');
+        const preview = document.getElementById('editPreview');
+
+        const button = isCategory
+            ? document.querySelector('.cat-act[data-category-id="' + Number(id) + '"]')
+            : null;
+        const current = button ? button.dataset.image : '';
+
+        input.value = '';
+        input.disabled = !isCategory;
+        clear.checked = false;
+        clear.disabled = !isCategory;
+        preview.dataset.current = current;
+        showPreview(preview, current);
+
+        document.getElementById('editClearRow').hidden = !current;
+        document.getElementById('editImageField').hidden = !isCategory;
+    }
+
+
     // Categories / Project Types tabs
     function showTab(panelId) {
         document.querySelectorAll('.cat-panel').forEach(panel => {
@@ -484,6 +596,8 @@
         document.getElementById('editObjectId').value = id;
 
         document.getElementById('editName').value = name;
+
+        setupEditImage(type, id);
 
         if (type === 'category') {
 
@@ -598,6 +712,8 @@
             document.getElementById('editModalTitle').innerText =
                 'Edit Project Category';
 
+            setupEditImage('category', "{{ request.POST.object_id|escapejs }}");
+
             openModal('editModal');
 
         } else if (activeModal === 'edit-project-type') {
@@ -613,6 +729,8 @@
 
             document.getElementById('editModalTitle').innerText =
                 'Edit Contact Project Type';
+
+            setupEditImage('project_type');
 
             openModal('editModal');
 

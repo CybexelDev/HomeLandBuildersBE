@@ -444,7 +444,7 @@ def project_category_list(request):
 
     if request.method == 'POST':
 
-        form = ProjectCategoryForm(request.POST)
+        form = ProjectCategoryForm(request.POST,request.FILES)
 
         if form.is_valid():
 
@@ -518,7 +518,7 @@ def project_taxonomies(request):
         # CREATE CATEGORY
         if action == 'create_category':
 
-            category_form = ProjectCategoryForm(request.POST)
+            category_form = ProjectCategoryForm(request.POST,request.FILES)
 
             if category_form.is_valid():
 
@@ -542,7 +542,7 @@ def project_taxonomies(request):
             )
 
             edit_category_form = ProjectCategoryForm(
-                request.POST,
+                request.POST,request.FILES,
                 instance=category
             )
 

@@ -1,4 +1,3 @@
-
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
@@ -411,11 +410,19 @@ class CategoryProjectStatisticsAPIView(APIView):
                 category.pk
             )
 
+            category_image = None
+
+            if category.image:
+                category_image = request.build_absolute_uri(
+                    category.image.url
+                )
+
             category_data.append({
 
                 'category_id': category.pk,
 
                 'category_name': category.name,
+                'category_image': category_image,
 
                 'most_used_subcategory': (
                     subcategory['name']
