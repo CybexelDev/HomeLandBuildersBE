@@ -227,6 +227,19 @@ STORAGES = {
 
 }
 
+# ==========================================================
+# FILE UPLOAD SETTINGS
+# ==========================================================
+
+# Maximum file size handled in memory: 5 MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+
+# Maximum request body size: 10 MB
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
+# Maximum number of uploaded files per request
+DATA_UPLOAD_MAX_NUMBER_FILES = 10
+
 STATICFILES_STORAGE = (
     "whitenoise.storage.CompressedManifestStaticFilesStorage"
 )
