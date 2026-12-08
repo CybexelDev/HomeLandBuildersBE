@@ -4,7 +4,20 @@ import requests
 
 from django.conf import settings
 from django.utils.html import escape
+from django.utils import timezone
 
+
+def format_indian_datetime(datetime_value):
+
+    if not datetime_value:
+        return "-"
+
+    indian_datetime = timezone.localtime(
+        datetime_value,
+        timezone=timezone.get_fixed_timezone(330)
+    )
+
+    return indian_datetime.strftime('%d %b %Y, %I:%M %p')
 
 logger = logging.getLogger(__name__)
 
@@ -253,7 +266,7 @@ def send_enquiry_notification(enquiry):
 
             <tr>
                 <td><strong>Submitted On</strong></td>
-                <td>{enquiry.created_at.strftime('%d %b %Y, %I:%M %p')}</td>
+                <td>{format_indian_datetime(enquiry.created_at)}</td>
             </tr>
 
         </table>
@@ -339,14 +352,14 @@ def send_contact_notification(contact):
 
             <tr>
                 <td><strong>Project Brief</strong></td>
-                <td style="white-space:pre-wrap;">
+                <td>
                     {escape(contact.project_brief)}
                 </td>
             </tr>
 
             <tr style="background:#f8fafc;">
                 <td><strong>Submitted On</strong></td>
-                <td>{contact.created_at.strftime('%d %b %Y, %I:%M %p')}</td>
+                <td>{format_indian_datetime(contact.created_at)}</td>
             </tr>
 
         </table>
